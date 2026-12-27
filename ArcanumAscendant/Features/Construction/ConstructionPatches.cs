@@ -19,6 +19,8 @@ public static class ConstructionPatches
     private static MethodInfo? planGetter;
     private static ICoreServerAPI? serverApi;
     private static MethodInfo? dialGetter;
+    private static MethodInfo? levelGetter;
+    private static MethodInfo? sizeGetter;
     public static void Apply(
         ICoreServerAPI api,
         ConstructionConfig settings)
@@ -63,6 +65,16 @@ public static class ConstructionPatches
                 new[] { typeof(string) })
              ?? throw new MissingMethodException("Epic.FreeWeave.Dial");
 
+            levelGetter = AccessTools.PropertyGetter(
+                weaveType, "Level")
+                ?? throw new MissingMethodException(
+                    "Epic.FreeWeave.get_Level");
+
+            sizeGetter = AccessTools.PropertyGetter(
+                weaveType, "Size")
+                ?? throw new MissingMethodException(
+                    "Epic.FreeWeave.get_Size");
+
             harmony = new Harmony(HarmonyId);
 
             harmony.Patch(
@@ -70,6 +82,9 @@ public static class ConstructionPatches
                 prefix: new HarmonyMethod(
                     typeof(ConstructionPatches),
                     nameof(BuildPrefix)),
+                postfix: new HarmonyMethod(
+                    typeof(ConstructionPatches),
+                    nameof(BuildPostfix)),
                 transpiler: new HarmonyMethod(
                     typeof(ConstructionPatches),
                     nameof(BuildTranspiler)));
@@ -212,6 +227,62 @@ public static class ConstructionPatches
             serverApi?.Logger.Error(
                 "[Arcanum Ascendant] Construction diagnostic failed: {0}",
                 ex);
+        }
+    }
+    public static void BuildPostfix(
+    object __1,
+    int __result)
+    {
+        try
+        {
+            string? plan =
+                planGetter?.Invoke(__1, null) as string;
+
+            if (plan != "fort")
+            {
+                return;
+            }
+
+            float level = Convert.ToSingle(
+                levelGetter!.Invoke(__1, null));
+
+            float size = Convert.ToSingle(
+                sizeGetter!.Invoke(__1, null));
+
+            var original = FortressBaseDimensions.Calculate(
+                level, size);
+
+            int radius = FortressScaling.CalculateRadius(
+                original.Radius,
+                3,
+                18,
+                "fort",
+                config);
+
+            int predictedBlocks = FortressGeometry.CountBlocks(
+                radius,
+                original.Height);
+
+            int expectedQueue = Math.Min(
+                predictedBlocks, 6000);
+
+            bool matches = expectedQueue == __result;
+
+            serverApi?.Logger.Notification(
+                $"[Arcanum Ascendant] Geometry verification: " +
+                $"Level={level:F2}, " +
+                $"Size={size:F2}, " +
+                $"Radius={radius}, " +
+                $"Height={original.Height}, " +
+                $"Predicted blocks={predictedBlocks}, " +
+                $"Expected queue={expectedQueue}, " +
+                $"Actual queue={__result}, " +
+                $"Match={matches}");
+        }
+        catch (Exception ex)
+        {
+            serverApi?.Logger.Error(
+                $"[Arcanum Ascendant] Geometry verification failed: {ex}");
         }
     }
 }

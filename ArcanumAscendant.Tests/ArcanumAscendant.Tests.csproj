@@ -20,5 +20,9 @@
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressGeometry.cs" Link="Construction\FortressGeometry.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressDimensions.cs" Link="Construction\FortressDimensions.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressDimensionResolver.cs" Link="Construction\FortressDimensionResolver.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Construction\ConstructionManaCalculator.cs" Link="Construction\ConstructionManaCalculator.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressBaseDimensions.cs" Link="Construction\FortressBaseDimensions.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlan.cs" Link="Construction\FortressConstructionPlan.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlanner.cs" Link="Construction\FortressConstructionPlanner.cs" />
   </ItemGroup>
 </Project>
