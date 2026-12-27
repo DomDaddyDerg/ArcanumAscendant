@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ArcanumAscendant": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Users\\allen\\AppData\\Roaming\\StoryForge\\versions\\1.22.7\\Vintagestory.exe",
+      "commandLineArgs": "--dataPath \"C:\\Users\\allen\\AppData\\Roaming\\StoryForge\\profiles\\mod_testing\" --tracelog --openWorld \"gloomy village lands\" --addModPath \"C:\\Development\\ArcanumAscendant\\ArcanumAscendant\\bin\\Debug\\Mods\" --addOrigin \"C:\\Development\\ArcanumAscendant\\ArcanumAscendant\\assets\"",
+      "workingDirectory": "C:\\Users\\allen\\AppData\\Roaming\\StoryForge\\versions\\1.22.7"
+    }
+  }
+}

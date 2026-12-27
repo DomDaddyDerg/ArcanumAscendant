@@ -1,0 +1,15 @@
+{
+  "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+  "type": "Code",
+  "modid": "arcanumascendant",
+  "name": "Arcanum Ascendant",
+  "authors": [
+    "DomDaddyDerg"
+  ],
+  "description": "Expands the capabilities of Arcanum's magic system, introducing new possibilities for advanced spellcasting and magical construction.",
+  "version": "0.1.0",
+  "dependencies": {
+    "game": "1.22.7",
+    "arcanumvoicespells": "0.29.3"
+  }
+}
