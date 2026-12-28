@@ -18,155 +18,211 @@ public static class SpellcraftPatches
     private static Harmony? harmony;
     private static ILogger? logger;
     private static IDictionary? knobs;
-    private static string[]? registeredValues;
+    private static string[]? registeredRadiusValues;
+    private static string[]? registeredHeightValues;
 
-    public static void Apply(ICoreAPI api)
+public static void Apply(ICoreAPI api)
+{
+    if (harmony != null)
+        return;
+
+    logger = api.Logger;
+
+    try
     {
-        if (harmony != null)
-            return;
+        Type wordsType =
+            AccessTools.TypeByName("Epic.FreeWords")
+            ?? throw new TypeLoadException(
+                "Epic.FreeWords");
 
-        logger = api.Logger;
+        Type weaveType =
+            AccessTools.TypeByName("Epic.FreeWeave")
+            ?? throw new TypeLoadException(
+                "Epic.FreeWeave");
 
-        try
+        MethodInfo loadMethod =
+            AccessTools.Method(
+                wordsType,
+                "Load",
+                new[] { typeof(string) })
+            ?? throw new MissingMethodException(
+                "Epic.FreeWords.Load");
+
+        FieldInfo knobsField =
+            AccessTools.Field(weaveType, "Knobs")
+            ?? throw new MissingFieldException(
+                "Epic.FreeWeave.Knobs");
+
+        knobs = knobsField.GetValue(null) as IDictionary
+            ?? throw new InvalidOperationException(
+                "Unable to access spell dials.");
+
+        if (knobs.Contains(SpellVocabulary.RadiusDial))
         {
-            Type wordsType =
-                AccessTools.TypeByName("Epic.FreeWords")
-                ?? throw new TypeLoadException(
-                    "Epic.FreeWords");
+            throw new InvalidOperationException(
+                "Ascendant radius dial already exists.");
+        }
 
-            Type weaveType =
-                AccessTools.TypeByName("Epic.FreeWeave")
-                ?? throw new TypeLoadException(
-                    "Epic.FreeWeave");
+        if (knobs.Contains(SpellVocabulary.HeightDial))
+        {
+            throw new InvalidOperationException(
+                "Ascendant height dial already exists.");
+        }
 
-            MethodInfo loadMethod =
-                AccessTools.Method(
-                    wordsType,
-                    "Load",
-                    new[] { typeof(string) })
-                ?? throw new MissingMethodException(
-                    "Epic.FreeWords.Load");
+        registeredRadiusValues = Enumerable.Range(
+                SpellVocabulary.MinimumRadius,
+                SpellVocabulary.MaximumRadius
+                - SpellVocabulary.MinimumRadius + 1)
+            .Select(n => n.ToString(
+                CultureInfo.InvariantCulture))
+            .ToArray();
 
-            FieldInfo knobsField =
-                AccessTools.Field(weaveType, "Knobs")
-                ?? throw new MissingFieldException(
-                    "Epic.FreeWeave.Knobs");
+        registeredHeightValues = Enumerable.Range(
+                SpellVocabulary.MinimumHeight,
+                SpellVocabulary.MaximumHeight
+                - SpellVocabulary.MinimumHeight + 1)
+            .Select(n => n.ToString(
+                CultureInfo.InvariantCulture))
+            .ToArray();
 
-            knobs = knobsField.GetValue(null) as IDictionary
-                ?? throw new InvalidOperationException(
-                    "Unable to access spell dials.");
+        knobs.Add(
+            SpellVocabulary.RadiusDial,
+            registeredRadiusValues);
 
-            if (knobs.Contains(SpellVocabulary.RadiusDial))
-            {
-                throw new InvalidOperationException(
-                    "Ascendant radius dial already exists.");
-            }
+        knobs.Add(
+            SpellVocabulary.HeightDial,
+            registeredHeightValues);
 
-            registeredValues = Enumerable.Range(
-                    SpellVocabulary.MinimumRadius,
-                    SpellVocabulary.MaximumRadius
-                    - SpellVocabulary.MinimumRadius + 1)
-                .Select(n => n.ToString(
-                    CultureInfo.InvariantCulture))
-                .ToArray();
+        harmony = new Harmony(HarmonyId);
 
-            knobs.Add(
-                SpellVocabulary.RadiusDial,
-                registeredValues);
+        harmony.Patch(
+            loadMethod,
+            postfix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(VocabularyLoaded)));
 
+        Type bookType =
+            AccessTools.TypeByName("Epic.FreeBook")
+            ?? throw new TypeLoadException(
+                "Epic.FreeBook");
 
-            harmony = new Harmony(HarmonyId);
+        MethodInfo readMethod =
+            AccessTools.Method(
+                bookType,
+                "Read",
+                new[] { typeof(IReadOnlyList<string>) })
+            ?? throw new MissingMethodException(
+                "Epic.FreeBook.Read");
 
-            harmony.Patch(
-                loadMethod,
-                postfix: new HarmonyMethod(
-                    typeof(SpellcraftPatches),
-                    nameof(VocabularyLoaded)));
-
-            Type bookType =
-                AccessTools.TypeByName("Epic.FreeBook")
-                ?? throw new TypeLoadException("Epic.FreeBook");
-
-            MethodInfo readMethod =
-                AccessTools.Method(
-                    bookType,
-                    "Read",
-                    new[] { typeof(IReadOnlyList<string>) })
-                ?? throw new MissingMethodException(
-                    "Epic.FreeBook.Read");
-
-            harmony.Patch(
-                readMethod,
-                prefix: new HarmonyMethod(
-                    typeof(SpellcraftPatches),
-                    nameof(SpellReadPrefix)),
-                postfix: new HarmonyMethod(
-                    typeof(SpellcraftPatches),
-                    nameof(SpellRead)));
+        harmony.Patch(
+            readMethod,
+            prefix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(SpellReadPrefix)),
+            postfix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(SpellRead)));
+            SavedVerseRecognitionPatch.Apply(
+                harmony,
+                readMethod);
 
             Type snapType =
-                AccessTools.TypeByName("Epic.FreeSnap")
-                ?? throw new TypeLoadException("Epic.FreeSnap");
+            AccessTools.TypeByName("Epic.FreeSnap")
+            ?? throw new TypeLoadException(
+                "Epic.FreeSnap");
 
-            MethodInfo lineMethod =
-                AccessTools.Method(
-                    snapType,
-                    "Line",
-                    new[] { typeof(string[]) })
-                ?? throw new MissingMethodException(
-                    "Epic.FreeSnap.Line");
+        MethodInfo lineMethod =
+            AccessTools.Method(
+                snapType,
+                "Line",
+                new[] { typeof(string[]) })
+            ?? throw new MissingMethodException(
+                "Epic.FreeSnap.Line");
 
-            harmony.Patch(
-                lineMethod,
-                prefix: new HarmonyMethod(
-                    typeof(SpellcraftPatches),
-                    nameof(SpeechCorrectionPrefix)),
-                postfix: new HarmonyMethod(
-                    typeof(SpellcraftPatches),
-                    nameof(SpeechCorrectionPostfix)));
+        harmony.Patch(
+            lineMethod,
+            prefix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(SpeechCorrectionPrefix)),
+            postfix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(SpeechCorrectionPostfix)));
 
-            Type sharpEarType =
-                AccessTools.TypeByName("Epic.SharpEar")
-                ?? throw new TypeLoadException("Epic.SharpEar");
+        // Protect construction parameters during
+        // whole-incantation speech correction.
+        MethodInfo wholeMethod =
+            AccessTools.Method(
+                snapType,
+                "Whole",
+                new[]
+                {
+                    typeof(string[]),
+                    typeof(bool)
+                })
+            ?? throw new MissingMethodException(
+                "Epic.FreeSnap.Whole");
 
-            MethodInfo wordsMethod =
-                AccessTools.Method(
-                    sharpEarType,
-                    "Words",
-                    new[] { typeof(string) })
-                ?? throw new MissingMethodException(
-                    "Epic.SharpEar.Words");
+        harmony.Patch(
+            wholeMethod,
+            postfix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(ProtectConstructionParameters)));
 
-            harmony.Patch(
-                wordsMethod,
-                prefix: new HarmonyMethod(
-                    typeof(SpellcraftPatches),
-                    nameof(NormalizeSpeechNumbers)));
+        Type sharpEarType =
+            AccessTools.TypeByName("Epic.SharpEar")
+            ?? throw new TypeLoadException(
+                "Epic.SharpEar");
 
-            logger.Notification(
-                "[Arcanum Ascendant] Numerical speech normalization applied.");
+        MethodInfo wordsMethod =
+            AccessTools.Method(
+                sharpEarType,
+                "Words",
+                new[] { typeof(string) })
+            ?? throw new MissingMethodException(
+                "Epic.SharpEar.Words");
 
-            logger.Notification(
-                "[Arcanum Ascendant] Speech correction diagnostics applied.");
+        harmony.Patch(
+            wordsMethod,
+            prefix: new HarmonyMethod(
+                typeof(SpellcraftPatches),
+                nameof(NormalizeSpeechNumbers)));
 
+        logger.Notification(
+            "[Arcanum Ascendant] Numerical speech normalization applied.");
 
-            logger.Notification(
-                "[Arcanum Ascendant] Spell parser diagnostics applied.");
-            logger.Notification(
-                "[Arcanum Ascendant] Spellcraft patches applied.");
+        logger.Notification(
+            "[Arcanum Ascendant] Speech correction diagnostics applied.");
 
-            logger.Notification(
-                $"[Arcanum Ascendant] Registered " +
-                $"{registeredValues.Length} radius dial values.");
+        logger.Notification(
+            "[Arcanum Ascendant] Construction parameter " +
+            "speech protection applied.");
+
+        logger.Notification(
+            "[Arcanum Ascendant] Spell parser diagnostics applied.");
+
+        logger.Notification(
+            "[Arcanum Ascendant] Spellcraft patches applied.");
+
+        logger.Notification(
+            $"[Arcanum Ascendant] Registered " +
+            $"{registeredRadiusValues.Length} radius dial values.");
+
+        logger.Notification(
+            $"[Arcanum Ascendant] Registered " +
+            $"{registeredHeightValues.Length} height dial values.");
+
+        logger.Notification(
+             "[Arcanum Ascendant] Saved-verse parameter " +
+             "recognition guard applied.");
         }
-        catch (Exception ex)
-        {
-            logger?.Error(
-                $"[Arcanum Ascendant] Spellcraft patch failed: {ex}");
+    catch (Exception ex)
+    {
+        logger?.Error(
+            $"[Arcanum Ascendant] Spellcraft patch failed: {ex}");
 
-            Remove();
-        }
+        Remove();
     }
+}
 
 
     public static void SpellRead(
@@ -267,24 +323,37 @@ public static class SpellcraftPatches
         }
     }
 
+
     public static void Remove()
     {
         harmony?.UnpatchAll(HarmonyId);
         harmony = null;
 
-        if (knobs != null &&
-            registeredValues != null &&
-            ReferenceEquals(
-                knobs[SpellVocabulary.RadiusDial],
-                registeredValues))
+        if (knobs != null)
         {
-            knobs.Remove(SpellVocabulary.RadiusDial);
+            if (registeredRadiusValues != null &&
+                ReferenceEquals(
+                    knobs[SpellVocabulary.RadiusDial],
+                    registeredRadiusValues))
+            {
+                knobs.Remove(SpellVocabulary.RadiusDial);
+            }
+
+            if (registeredHeightValues != null &&
+                ReferenceEquals(
+                    knobs[SpellVocabulary.HeightDial],
+                    registeredHeightValues))
+            {
+                knobs.Remove(SpellVocabulary.HeightDial);
+            }
         }
 
-        registeredValues = null;
+        registeredRadiusValues = null;
+        registeredHeightValues = null;
         knobs = null;
         logger = null;
     }
+
 
     private static void TestVocabulary(object vocabulary)
     {
@@ -298,16 +367,32 @@ public static class SpellcraftPatches
                 ?? throw new MissingMethodException(
                     "Epic.FreeWords.At");
 
+
+
             string[] phrases =
             {
-            "radius five",
-            "radius twenty four",
-            "radius of twenty four",
-            "five paces outward",
-            "twenty four paces outward",
-            "twenty four paces around me",
-            "reach thirty two"
-        };
+                "radius five",
+                "radius twenty four",
+                "radius of twenty four",
+                "five paces outward",
+                "twenty four paces outward",
+                "twenty four paces around me",
+                "reach thirty two",
+
+                "height three",
+                "height twelve",
+                "height of twenty four",
+                "twelve paces high",
+                "twelve paces upward",
+                "twelve paces up",
+                "twelve paces toward the heavens",
+                "twelve paces towards the heavens",
+                "twelve steps upward",
+                "rise twelve paces",
+                "sixty four paces high"
+            };
+
+
 
             foreach (string phrase in phrases)
             {
@@ -368,6 +453,48 @@ public static class SpellcraftPatches
                 __0);
         }
     }
+    public static void ProtectConstructionParameters(
+    string[] __0,
+    ref string[] __result)
+    {
+        try
+        {
+            if (__0 == null || __result == null)
+                return;
 
+            var originalParameters =
+                ConstructionParameterRecognition.Extract(__0);
+
+            var correctedParameters =
+                ConstructionParameterRecognition.Extract(__result);
+
+            if (ConstructionParameterRecognition.Equivalent(
+                originalParameters,
+                correctedParameters))
+            {
+                return;
+            }
+
+            logger?.Notification(
+                "[Arcanum Ascendant] Speech correction rejected: " +
+                "construction parameters changed.");
+
+            logger?.Notification(
+                "[Arcanum Ascendant] Original speech: " +
+                string.Join(" ", __0));
+
+            logger?.Notification(
+                "[Arcanum Ascendant] Rejected correction: " +
+                string.Join(" ", __result));
+
+            __result = __0;
+        }
+        catch (Exception ex)
+        {
+            logger?.Error(
+                "[Arcanum Ascendant] Construction parameter " +
+                $"protection failed: {ex}");
+        }
+    }
 }
 

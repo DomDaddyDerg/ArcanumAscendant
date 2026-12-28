@@ -146,6 +146,23 @@ public static partial class ConstructionPatches
         return approved.Radius;
     }
 
+    public static int CalculateHeight(int originalHeight)
+    {
+        FortressConstructionPlan approved =
+            activeBuildPlan
+            ?? throw new InvalidOperationException(
+                "Fortress construction has no active approval.");
+
+        serverApi?.Logger.Notification(
+            $"[Arcanum Ascendant] Fortress height calculation: " +
+            $"Original height={originalHeight}, " +
+            $"Approved height={approved.Height}");
+
+        return approved.Height;
+    }
+
+
+
     public static IEnumerable<CodeInstruction> BuildTranspiler(
         IEnumerable<CodeInstruction> instructions)
     {
@@ -206,12 +223,19 @@ public static partial class ConstructionPatches
 
         codes.InsertRange(index, new[]
         {
-            loadWeave,
-            new CodeInstruction(OpCodes.Callvirt, planGetter)
-        });
+        loadWeave,
+        new CodeInstruction(OpCodes.Callvirt, planGetter)
+    });
+
+        // Apply the approved fortress height.
+        PatchFortressHeight(codes);
+
+        // Prevent short branch overflow after IL insertion.
+        ExpandShortBranches(codes);
 
         return codes;
     }
+
     public static bool BuildPrefix(
     IServerPlayer __0,
     object __1,
@@ -236,10 +260,17 @@ public static partial class ConstructionPatches
             float size = Convert.ToSingle(
                 sizeGetter!.Invoke(__1, null));
 
+
             string? requestedRadius =
                 dialGetter!.Invoke(
                     __1,
                     new object[] { "ascendant_radius" })
+                as string;
+
+            string? requestedHeight =
+                dialGetter!.Invoke(
+                    __1,
+                    new object[] { "ascendant_height" })
                 as string;
 
             __state = ConstructionExecutionContext.Current?
@@ -247,7 +278,9 @@ public static partial class ConstructionPatches
                     __0.PlayerUID,
                     level,
                     size,
-                    requestedRadius);
+                    requestedRadius,
+                    requestedHeight);
+
 
             if (__state == null)
             {
@@ -314,4 +347,61 @@ public static partial class ConstructionPatches
 
         return __exception;
     }
+
+    private static void PatchFortressHeight(
+        List<CodeInstruction> codes)
+    {
+        var matches = new List<int>();
+
+        for (int i = 6; i < codes.Count - 1; i++)
+        {
+            if (codes[i].opcode != OpCodes.Callvirt)
+            {
+                continue;
+            }
+
+            if (codes[i].operand is not MethodInfo method ||
+                method.Name != "<Build>g__Z|0" ||
+                method.ReturnType != typeof(int))
+            {
+                continue;
+            }
+
+            if (codes[i - 6].opcode != OpCodes.Ldloc_0 ||
+                codes[i - 5].opcode != OpCodes.Ldc_R8 ||
+                !codes[i - 5].LoadsConstant(3.0) ||
+                codes[i - 4].opcode != OpCodes.Ldloc_S ||
+                codes[i - 3].opcode != OpCodes.Ldc_R8 ||
+                !codes[i - 3].LoadsConstant(0.5) ||
+                codes[i - 2].opcode != OpCodes.Mul ||
+                codes[i - 1].opcode != OpCodes.Add ||
+                codes[i + 1].opcode != OpCodes.Stloc_S)
+            {
+                continue;
+            }
+
+            matches.Add(i);
+        }
+
+        if (matches.Count != 1)
+        {
+            throw new InvalidOperationException(
+                $"Expected exactly one fortress height " +
+                $"calculation, but found {matches.Count}.");
+        }
+
+        MethodInfo calculateHeight =
+            AccessTools.Method(
+                typeof(ConstructionPatches),
+                nameof(CalculateHeight))
+            ?? throw new MissingMethodException(
+                nameof(CalculateHeight));
+
+        codes.Insert(
+            matches[0] + 1,
+            new CodeInstruction(
+                OpCodes.Call,
+                calculateHeight));
+    }
+
 }

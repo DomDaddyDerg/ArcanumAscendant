@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 
 namespace ArcanumAscendant.Features.Construction;
 
@@ -9,7 +10,8 @@ public static class FortressConstructionPlanner
         float size,
         string? requestedRadius,
         double originalManaCost,
-        ConstructionConfig config)
+        ConstructionConfig config,
+        string? requestedHeight = null)
     {
         ArgumentNullException.ThrowIfNull(config);
 
@@ -29,7 +31,8 @@ public static class FortressConstructionPlanner
                 original.Radius,
                 original.Height,
                 requestedRadius,
-                config);
+                config,
+                requestedHeight);
 
         if (!dimensions.Allowed)
         {

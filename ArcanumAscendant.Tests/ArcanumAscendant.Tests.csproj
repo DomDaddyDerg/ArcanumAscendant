@@ -26,5 +26,9 @@
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlanner.cs" Link="Construction\FortressConstructionPlanner.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Construction\ConstructionExecutionContext.cs" Link="Construction\ConstructionExecutionContext.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionApproval.cs" Link="Construction\FortressConstructionApproval.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\NumberWords.cs" Link="NumberWords.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\SpeechNormalization.cs" Link="SpeechNormalization.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\SpellVocabulary.cs" Link="SpellVocabulary.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\ConstructionParameterRecognition.cs" Link="ConstructionParameterRecognition.cs" />
   </ItemGroup>
 </Project>

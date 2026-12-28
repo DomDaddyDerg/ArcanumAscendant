@@ -170,10 +170,17 @@ public static partial class ConstructionPatches
             float size = Convert.ToSingle(
                 sizeGetter!.Invoke(weave, null));
 
+
             string? requestedRadius =
                 dialGetter!.Invoke(
                     weave,
                     new object[] { "ascendant_radius" })
+                as string;
+
+            string? requestedHeight =
+                dialGetter!.Invoke(
+                    weave,
+                    new object[] { "ascendant_height" })
                 as string;
 
             FortressConstructionPlan plan =
@@ -182,7 +189,9 @@ public static partial class ConstructionPatches
                     size,
                     requestedRadius,
                     originalCost,
-                    config);
+                    config,
+                    requestedHeight);
+
 
             if (!plan.Allowed)
             {
@@ -200,21 +209,26 @@ public static partial class ConstructionPatches
                     level,
                     size,
                     requestedRadius,
-                    plan);
+                    plan,
+                    requestedHeight);
 
             context = new ConstructionExecutionContext(
                 new[] { approval });
 
             originalCost = (float)plan.RequiredManaCost;
 
+
             serverApi?.Logger.Notification(
                 $"[Arcanum Ascendant] Construction prepared: " +
                 $"Player={player.PlayerUID}, " +
+                $"Requested radius={requestedRadius ?? "automatic"}, " +
+                $"Requested height={requestedHeight ?? "automatic"}, " +
                 $"Radius={plan.Radius}, " +
                 $"Height={plan.Height}, " +
                 $"Blocks={plan.BlockCount}, " +
                 $"Original mana={plan.OriginalManaCost:F2}, " +
                 $"Required mana={plan.RequiredManaCost:F2}");
+
 
             return true;
         }

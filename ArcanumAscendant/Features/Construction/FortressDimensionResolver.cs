@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Globalization;
 
 namespace ArcanumAscendant.Features.Construction;
@@ -9,7 +10,8 @@ public static class FortressDimensionResolver
         int originalRadius,
         int originalHeight,
         string? requestedRadius,
-        ConstructionConfig config)
+        ConstructionConfig config,
+        string? requestedHeight = null)
     {
         int radius;
 
@@ -48,12 +50,44 @@ public static class FortressDimensionResolver
                 config);
         }
 
-        int height = originalHeight;
+        int height;
 
-        if (height < 1 || height > 64)
+        if (!string.IsNullOrEmpty(requestedHeight))
         {
-            return Reject(
-                "The calculated fortress height is invalid.");
+            if (!int.TryParse(
+                requestedHeight,
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out height))
+            {
+                return Reject(
+                    "The requested fortress height is invalid.");
+            }
+
+            if (height < 3)
+            {
+                return Reject(
+                    "The minimum fortress height is 3 blocks.");
+            }
+
+            if (height > config.MaxFortressHeight)
+            {
+                return Reject(
+                    $"The requested height of {height} exceeds " +
+                    $"the server limit of {config.MaxFortressHeight}.");
+            }
+        }
+        else
+        {
+            if (originalHeight < 1 || originalHeight > 64)
+            {
+                return Reject(
+                    "The calculated fortress height is invalid.");
+            }
+
+            height = Math.Min(
+                originalHeight,
+                config.MaxFortressHeight);
         }
 
         int blockCount = FortressGeometry.CountBlocks(

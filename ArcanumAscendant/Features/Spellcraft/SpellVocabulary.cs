@@ -1,5 +1,4 @@
 ﻿
-
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -8,9 +7,13 @@ namespace ArcanumAscendant.Features.Spellcraft;
 public static class SpellVocabulary
 {
     public const string RadiusDial = "ascendant_radius";
+    public const string HeightDial = "ascendant_height";
 
     public const int MinimumRadius = 3;
     public const int MaximumRadius = 64;
+
+    public const int MinimumHeight = 3;
+    public const int MaximumHeight = 64;
 
     private static readonly string[] RadiusPatterns =
     {
@@ -25,33 +28,75 @@ public static class SpellVocabulary
         "radius of {0}"
     };
 
+    private static readonly string[] HeightPatterns =
+    {
+        "{0} paces high",
+        "{0} paces upward",
+        "{0} paces up",
+        "{0} paces toward the heavens",
+        "{0} paces towards the heavens",
+        "{0} steps high",
+        "{0} steps upward",
+        "{0} steps up",
+        "rise {0} paces",
+        "height {0}",
+        "height of {0}"
+    };
+
     public static IEnumerable<(
         string Phrase,
         string Role,
         string Key)> GetEntries()
     {
-        for (int radius = MinimumRadius;
-             radius <= MaximumRadius;
-             radius++)
+        foreach (var entry in GetDialEntries(
+            RadiusDial,
+            MinimumRadius,
+            MaximumRadius,
+            RadiusPatterns))
         {
-            string number = NumberWords.ToEnglish(radius);
+            yield return entry;
+        }
 
-            string value = radius.ToString(
+        foreach (var entry in GetDialEntries(
+            HeightDial,
+            MinimumHeight,
+            MaximumHeight,
+            HeightPatterns))
+        {
+            yield return entry;
+        }
+    }
+
+    private static IEnumerable<(
+        string Phrase,
+        string Role,
+        string Key)> GetDialEntries(
+            string dial,
+            int minimum,
+            int maximum,
+            IEnumerable<string> patterns)
+    {
+        for (int number = minimum;
+             number <= maximum;
+             number++)
+        {
+            string words = NumberWords.ToEnglish(number);
+
+            string value = number.ToString(
                 CultureInfo.InvariantCulture);
 
-            foreach (string pattern in RadiusPatterns)
+            foreach (string pattern in patterns)
             {
                 string phrase = string.Format(
                     CultureInfo.InvariantCulture,
                     pattern,
-                    number);
+                    words);
 
                 yield return (
                     phrase,
                     "dial",
-                    $"{RadiusDial}:{value}");
+                    $"{dial}:{value}");
             }
         }
     }
 }
-

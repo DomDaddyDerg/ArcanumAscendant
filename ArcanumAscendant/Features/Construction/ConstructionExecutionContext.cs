@@ -1,4 +1,5 @@
-﻿using System;
+
+using System;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -11,17 +12,15 @@ public sealed class ConstructionExecutionContext
 
     private readonly Queue<FortressConstructionApproval> plans;
 
+    private int executionStarted;
+
     public static ConstructionExecutionContext? Current =>
         current;
 
     public int RemainingPlans => plans.Count;
 
-    private int executionStarted;
-
-
-
     public ConstructionExecutionContext(
-    IEnumerable<FortressConstructionApproval> approvedPlans)
+        IEnumerable<FortressConstructionApproval> approvedPlans)
     {
         ArgumentNullException.ThrowIfNull(approvedPlans);
 
@@ -41,10 +40,11 @@ public sealed class ConstructionExecutionContext
     }
 
     public FortressConstructionPlan? TakeMatching(
-     string playerUid,
-     float level,
-     float size,
-     string? requestedRadius)
+        string playerUid,
+        float level,
+        float size,
+        string? requestedRadius,
+        string? requestedHeight = null)
     {
         if (!ReferenceEquals(current, this))
         {
@@ -62,7 +62,8 @@ public sealed class ConstructionExecutionContext
             playerUid,
             level,
             size,
-            requestedRadius))
+            requestedRadius,
+            requestedHeight))
         {
             return null;
         }

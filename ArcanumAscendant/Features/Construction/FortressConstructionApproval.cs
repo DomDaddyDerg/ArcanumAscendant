@@ -1,4 +1,5 @@
-﻿using System;
+
+using System;
 
 namespace ArcanumAscendant.Features.Construction;
 
@@ -7,13 +8,15 @@ public sealed record FortressConstructionApproval(
     float Level,
     float Size,
     string? RequestedRadius,
-    FortressConstructionPlan Plan)
+    FortressConstructionPlan Plan,
+    string? RequestedHeight = null)
 {
     public bool Matches(
         string playerUid,
         float level,
         float size,
-        string? requestedRadius)
+        string? requestedRadius,
+        string? requestedHeight = null)
     {
         return Plan.Allowed
             && string.Equals(
@@ -25,6 +28,10 @@ public sealed record FortressConstructionApproval(
             && string.Equals(
                 RequestedRadius ?? string.Empty,
                 requestedRadius ?? string.Empty,
+                StringComparison.Ordinal)
+            && string.Equals(
+                RequestedHeight ?? string.Empty,
+                requestedHeight ?? string.Empty,
                 StringComparison.Ordinal);
     }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+
+using System;
 
 namespace ArcanumAscendant.Features.Construction;
 
@@ -7,6 +8,8 @@ public sealed class ConstructionConfig
     public bool Enabled { get; set; } = true;
 
     public int MaxFortressRadius { get; set; } = 32;
+
+    public int MaxFortressHeight { get; set; } = 32;
 
     public double FortressRadiusMultiplier { get; set; } = 1.5;
 
@@ -20,6 +23,9 @@ public sealed class ConstructionConfig
     {
         MaxFortressRadius = Math.Clamp(
             MaxFortressRadius, 3, 64);
+
+        MaxFortressHeight = Math.Clamp(
+            MaxFortressHeight, 3, 64);
 
         if (!double.IsFinite(FortressRadiusMultiplier))
         {
