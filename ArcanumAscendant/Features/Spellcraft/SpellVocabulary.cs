@@ -15,7 +15,11 @@ public static class SpellVocabulary
     private static readonly string[] RadiusPatterns =
     {
         "{0} paces outward",
+        "{0} paces out",
         "{0} paces around me",
+        "{0} steps outward",
+        "{0} steps out",
+        "{0} steps around me",
         "reach {0}",
         "radius {0}",
         "radius of {0}"

@@ -24,5 +24,7 @@
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressBaseDimensions.cs" Link="Construction\FortressBaseDimensions.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlan.cs" Link="Construction\FortressConstructionPlan.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlanner.cs" Link="Construction\FortressConstructionPlanner.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Construction\ConstructionExecutionContext.cs" Link="Construction\ConstructionExecutionContext.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionApproval.cs" Link="Construction\FortressConstructionApproval.cs" />
   </ItemGroup>
 </Project>

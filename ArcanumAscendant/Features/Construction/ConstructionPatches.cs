@@ -9,8 +9,10 @@ using Vintagestory.API.Server;
 
 namespace ArcanumAscendant.Features.Construction;
 
-public static class ConstructionPatches
+public static partial class ConstructionPatches
 {
+    [ThreadStatic]
+    private static FortressConstructionPlan? activeBuildPlan;
     private const string HarmonyId =
         "arcanumascendant.construction";
 
@@ -87,11 +89,16 @@ public static class ConstructionPatches
                     nameof(BuildPostfix)),
                 transpiler: new HarmonyMethod(
                     typeof(ConstructionPatches),
-                    nameof(BuildTranspiler)));
+                    nameof(BuildTranspiler)),
+                finalizer: new HarmonyMethod(
+                    typeof(ConstructionPatches),
+                    nameof(BuildFinalizer)));
+
+            ApplyPaymentPatch(serverType);
 
             api.Logger.Notification(
-                "[Arcanum Ascendant] Fortress radius patch applied."
-            );
+                "[Arcanum Ascendant] Construction planning, " +
+                "payment and execution patches applied.");
         }
         catch (Exception ex)
         {
@@ -116,27 +123,27 @@ public static class ConstructionPatches
     int maximum,
     string plan)
     {
-        int result = FortressScaling.CalculateRadius(
-            radius,
-            minimum,
-            maximum,
-            plan,
-            config
-        );
-
-        if (plan == "fort")
+        if (plan != "fort")
         {
-            serverApi?.Logger.Notification(
-                $"[Arcanum Ascendant] Fortress calculation: " +
-                $"Raw radius={radius}, " +
-                $"Original radius={Math.Clamp(radius, minimum, maximum)}, " +
-                $"Expanded radius={result}, " +
-                $"Multiplier={config.FortressRadiusMultiplier}, " +
-                $"Maximum={config.MaxFortressRadius}"
-            );
+            return Math.Clamp(
+                radius,
+                minimum,
+                maximum);
         }
 
-        return result;
+        FortressConstructionPlan approved =
+            activeBuildPlan
+            ?? throw new InvalidOperationException(
+                "Fortress construction has no active approval.");
+
+        serverApi?.Logger.Notification(
+            $"[Arcanum Ascendant] Fortress calculation: " +
+            $"Raw radius={radius}, " +
+            $"Approved radius={approved.Radius}, " +
+            $"Approved height={approved.Height}, " +
+            $"Approved blocks={approved.BlockCount}");
+
+        return approved.Radius;
     }
 
     public static IEnumerable<CodeInstruction> BuildTranspiler(
@@ -205,42 +212,22 @@ public static class ConstructionPatches
 
         return codes;
     }
-    public static void BuildPrefix(object __1)
-    {
-        try
-        {
-            string? plan = planGetter?.Invoke(__1, null) as string;
-
-            string? requestedRadius = dialGetter?.Invoke(
-                __1,
-                new object[] { "ascendant_radius" }) as string;
-
-            serverApi?.Logger.Notification(
-                "[Arcanum Ascendant] Construction input: Plan={0}, Requested radius={1}",
-                plan ?? "unknown",
-                string.IsNullOrEmpty(requestedRadius)
-                    ? "automatic"
-                    : requestedRadius);
-        }
-        catch (Exception ex)
-        {
-            serverApi?.Logger.Error(
-                "[Arcanum Ascendant] Construction diagnostic failed: {0}",
-                ex);
-        }
-    }
-    public static void BuildPostfix(
+    public static bool BuildPrefix(
+    IServerPlayer __0,
     object __1,
-    int __result)
+    ref int __result,
+    out FortressConstructionPlan? __state)
     {
+        __state = null;
+
         try
         {
             string? plan =
-                planGetter?.Invoke(__1, null) as string;
+                planGetter!.Invoke(__1, null) as string;
 
             if (plan != "fort")
             {
-                return;
+                return true;
             }
 
             float level = Convert.ToSingle(
@@ -249,40 +236,82 @@ public static class ConstructionPatches
             float size = Convert.ToSingle(
                 sizeGetter!.Invoke(__1, null));
 
-            var original = FortressBaseDimensions.Calculate(
-                level, size);
+            string? requestedRadius =
+                dialGetter!.Invoke(
+                    __1,
+                    new object[] { "ascendant_radius" })
+                as string;
 
-            int radius = FortressScaling.CalculateRadius(
-                original.Radius,
-                3,
-                18,
-                "fort",
-                config);
+            __state = ConstructionExecutionContext.Current?
+                .TakeMatching(
+                    __0.PlayerUID,
+                    level,
+                    size,
+                    requestedRadius);
 
-            int predictedBlocks = FortressGeometry.CountBlocks(
-                radius,
-                original.Height);
+            if (__state == null)
+            {
+                serverApi?.Logger.Warning(
+                    "[Arcanum Ascendant] Fortress construction blocked: " +
+                    "No matching construction approval.");
 
-            int expectedQueue = Math.Min(
-                predictedBlocks, 6000);
+                __result = 0;
 
-            bool matches = expectedQueue == __result;
+                return false;
+            }
 
-            serverApi?.Logger.Notification(
-                $"[Arcanum Ascendant] Geometry verification: " +
-                $"Level={level:F2}, " +
-                $"Size={size:F2}, " +
-                $"Radius={radius}, " +
-                $"Height={original.Height}, " +
-                $"Predicted blocks={predictedBlocks}, " +
-                $"Expected queue={expectedQueue}, " +
-                $"Actual queue={__result}, " +
-                $"Match={matches}");
+            activeBuildPlan = __state;
+
+            return true;
         }
         catch (Exception ex)
         {
+            activeBuildPlan = null;
+
             serverApi?.Logger.Error(
-                $"[Arcanum Ascendant] Geometry verification failed: {ex}");
+                $"[Arcanum Ascendant] Construction approval failed: {ex}");
+
+            __result = 0;
+
+            return false;
         }
+    }
+    public static void BuildPostfix(
+    int __result,
+    FortressConstructionPlan? __state)
+    {
+        if (__state == null)
+        {
+            return;
+        }
+
+        bool matches =
+            __state.BlockCount == __result;
+
+        serverApi?.Logger.Notification(
+            $"[Arcanum Ascendant] Geometry verification: " +
+            $"Radius={__state.Radius}, " +
+            $"Height={__state.Height}, " +
+            $"Approved blocks={__state.BlockCount}, " +
+            $"Actual queue={__result}, " +
+            $"Match={matches}");
+
+        if (!matches)
+        {
+            serverApi?.Logger.Warning(
+                "[Arcanum Ascendant] Construction geometry " +
+                "differs from the approved plan.");
+        }
+    }
+    public static Exception? BuildFinalizer(
+    Exception? __exception,
+    FortressConstructionPlan? __state)
+    {
+        if (__state != null)
+        {
+            activeBuildPlan = null;
+        }
+
+        return __exception;
     }
 }
