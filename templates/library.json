@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "custom-2d3b7ce40ead40429e894fee2e4094aa",
+      "name": "Arcanum Ascendant",
+      "backgroundColor": "#100d19",
+      "textColor": "#ded5e9",
+      "titleColor": "#db9a00",
+      "headingColor": "#d9b66e",
+      "subtitleColor": "#c8b7db",
+      "accentColor": "#c6a0ef",
+      "borderColor": "#9871d5",
+      "separatorColor": "#493953",
+      "warningBackground": "#261c1a",
+      "warningText": "#e4bf82",
+      "warningBorder": "#a37e49",
+      "fontFamily": "Georgia, serif",
+      "dividerText": "\u2500\u2500\u2500\u2500\u2500\u2500 \u25C8 \u2500\u2500\u2500\u2500\u2500\u2500",
+      "padding": 24,
+      "borderRadius": 4,
+      "maximumWidth": 960,
+      "centerHeader": true,
+      "preferMarkdown": false
+    }
+  ],
+  "defaultTemplates": {}
+}
