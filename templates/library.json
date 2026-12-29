@@ -24,5 +24,7 @@
       "preferMarkdown": false
     }
   ],
-  "defaultTemplates": {}
+  "defaultTemplates": {
+    "vintage-story": "custom-2d3b7ce40ead40429e894fee2e4094aa"
+  }
 }
