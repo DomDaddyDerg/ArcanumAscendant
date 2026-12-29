@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "candidateCommit": "0d2ba30497f14a43344b67d50ab58ba5ad03d904",
+  "repositoryUrl": "https://github.com/DomDaddyDerg/ArcanumAscendant.git",
+  "changelogContentHash": "6879164CE5F950632DD260A55AAEA60F912A9C78920F817AEC2325560CBDE824",
+  "changelog": {
+    "schemaVersion": 1,
+    "candidateBranch": "main",
+    "draft": {
+      "projectName": "Arcanum Ascendant",
+      "repositoryUrl": "https://github.com/DomDaddyDerg/ArcanumAscendant.git",
+      "candidateCommit": "0d2ba30497f14a43344b67d50ab58ba5ad03d904",
+      "previousReleaseTag": null,
+      "previousReleaseCommit": null,
+      "version": "0.1.0-pre.1",
+      "releaseTitle": "Arcanum Ascendant",
+      "subtitle": "Release Notes",
+      "releaseType": "Prerelease",
+      "releaseDate": "2026-12-29T01:59:19.5051909-06:00",
+      "introduction": "Test",
+      "closingNotes": "",
+      "metadata": {
+        "gameId": "vintage-story",
+        "kind": 1,
+        "identifier": "arcanumascendant",
+        "name": "Arcanum Ascendant",
+        "version": "0.1.0-pre.1",
+        "description": "An unofficial expansion for Arcanum: Epic Voice Spells, extending magical construction with configurable fortress dimensions, spoken construction parameters, and balanced mana requirements.",
+        "projectType": "Code",
+        "license": null,
+        "websiteUrl": null,
+        "repositoryUrl": "https://github.com/DomDaddyDerg/ArcanumAscendant.git",
+        "issueTrackerUrl": null,
+        "authors": [
+          "DomDaddyDerg"
+        ],
+        "contributors": [],
+        "compatibility": {
+          "gameVersions": [
+            "1.22.7"
+          ],
+          "modLoader": null,
+          "modLoaderVersion": null,
+          "targetFrameworks": [],
+          "platforms": [],
+          "side": "Universal",
+          "requiredOnClient": true,
+          "requiredOnServer": true
+        },
+        "dependencies": [
+          {
+            "identifier": "arcanumvoicespells",
+            "displayName": null,
+            "versionRequirement": "0.29.3",
+            "relationship": "Dependency",
+            "projectUrl": null,
+            "isRequired": true,
+            "provider": null,
+            "providerProjectId": null,
+            "providerFileId": null,
+            "fileName": null,
+            "side": null,
+            "metadataPath": null,
+            "downloadUrl": null,
+            "hashAlgorithm": null,
+            "contentHash": null,
+            "enabledByDefault": null
+          }
+        ],
+        "artifacts": [],
+        "additionalProperties": {
+          "$schema": "\u0022https://moddbcdn.vintagestory.at/schema/modinfo.latest.json\u0022"
+        }
+      },
+      "entries": [
+        {
+          "id": "4295be1b-f508-4d0c-afc1-a95352b570f5",
+          "category": 6,
+          "description": "Prepare Arcanum Ascendant 0.1.0-pre.1 public beta",
+          "originalMessage": "Prepare Arcanum Ascendant 0.1.0-pre.1 public beta",
+          "commitHash": "0d2ba30497f14a43344b67d50ab58ba5ad03d904",
+          "included": true
+        },
+        {
+          "id": "5de9e3c3-a479-4e36-96d0-4e9e393ce38d",
+          "category": 0,
+          "description": "Implement configurable fortress wall thickness and strengthen speech parameter integrity",
+          "originalMessage": "Implement configurable fortress wall thickness and strengthen speech parameter integrity",
+          "commitHash": "a5f067ccbc8fc61adc2073d8aa5515d59cbae406",
+          "included": true
+        },
+        {
+          "id": "c727efc9-c854-4958-a126-72fe49a444e1",
+          "category": 0,
+          "description": "Implement spoken fortress heights and protect construction parameter recognition",
+          "originalMessage": "Implement spoken fortress heights and protect construction parameter recognition",
+          "commitHash": "1abf6a3944438de291e321cb3a0c92b9e9be35af",
+          "included": true
+        },
+        {
+          "id": "3e36495f-ac70-4565-8890-872b37304ce1",
+          "category": 0,
+          "description": "Implement spoken fortress radii and construction payment enforcement",
+          "originalMessage": "Implement spoken fortress radii and construction payment enforcement",
+          "commitHash": "39f6a6bc08106499736e7a421e16d0d02da6876b",
+          "included": true
+        },
+        {
+          "id": "3f49af7d-1ff9-402b-8610-dee375401abb",
+          "category": 0,
+          "description": "Implement and verify fortress construction planning",
+          "originalMessage": "Implement and verify fortress construction planning",
+          "commitHash": "6666f021750077d9afcd09bb8339ce179610140f",
+          "included": true
+        },
+        {
+          "id": "0cf971f2-be3e-4f0b-b6ff-27ae5f7f5456",
+          "category": 6,
+          "description": "Establish Arcanum Ascendant development baseline",
+          "originalMessage": "Establish Arcanum Ascendant development baseline",
+          "commitHash": "1193c86ca1c92a8776e7af1b9490067550740d9f",
+          "included": true
+        }
+      ]
+    },
+    "template": {
+      "id": "custom-2d3b7ce40ead40429e894fee2e4094aa",
+      "name": "Arcanum Ascendant",
+      "backgroundColor": "#100d19",
+      "textColor": "#ded5e9",
+      "titleColor": "#db9a00",
+      "headingColor": "#d9b66e",
+      "subtitleColor": "#c8b7db",
+      "accentColor": "#c6a0ef",
+      "borderColor": "#9871d5",
+      "separatorColor": "#493953",
+      "warningBackground": "#261c1a",
+      "warningText": "#e4bf82",
+      "warningBorder": "#a37e49",
+      "fontFamily": "Georgia, serif",
+      "dividerText": "\u2500\u2500\u2500\u2500\u2500\u2500 \u25C8 \u2500\u2500\u2500\u2500\u2500\u2500",
+      "padding": 24,
+      "borderRadius": 4,
+      "maximumWidth": 960,
+      "centerHeader": true,
+      "preferMarkdown": false
+    },
+    "outputFormat": "html",
+    "renderedMarkdown": "# Arcanum Ascendant \u2014 0\\.1\\.0\\-pre\\.1\r\n\r\n*Release Notes*\r\n\r\n**Release type:** Prerelease\r\n**Release date:** 2026-12-29\r\n\r\nTest\r\n\r\n## Declared Compatibility\r\n\r\n- **Game version:** 1\\.22\\.7\r\n- **Side:** Universal\r\n- **Required on client:** Yes\r\n- **Required on server:** Yes\r\n\r\n## Dependencies\r\n\r\n- arcanumvoicespells 0\\.29\\.3 \\(Required\\)\r\n\r\n## Features\r\n\r\n- Implement configurable fortress wall thickness and strengthen speech parameter integrity\r\n- Implement spoken fortress heights and protect construction parameter recognition\r\n- Implement spoken fortress radii and construction payment enforcement\r\n- Implement and verify fortress construction planning\r\n\r\n## Other Changes\r\n\r\n- Prepare Arcanum Ascendant 0\\.1\\.0\\-pre\\.1 public beta\r\n- Establish Arcanum Ascendant development baseline",
+    "renderedHtml": "\u003Cdiv style=\u0022background-color:#100d19;color:#ded5e9;font-family:Georgia, serif;line-height:1.7;font-size:15px;padding:24px;border:1px solid #9871d5;border-radius:4px;max-width:960px;box-sizing:border-box;margin:0 auto;overflow-wrap:anywhere;\u0022\u003E\r\n\u003Cdiv style=\u0022text-align:center;margin-bottom:20px;\u0022\u003E\r\n\u003Ch1 style=\u0022color:#db9a00;font-size:28px;margin:0 0 8px 0;\u0022\u003EArcanum Ascendant \u2014 0.1.0-pre.1\u003C/h1\u003E\r\n\u003Cp style=\u0022color:#c8b7db;font-size:16px;margin:0 0 12px 0;\u0022\u003ERelease Notes\u003C/p\u003E\r\n\u003Cp style=\u0022color:#c6a0ef;font-size:13px;margin:0;\u0022\u003EPrerelease \u00B7 2026-12-29\u003C/p\u003E\r\n\u003C/div\u003E\r\n\u003Cp style=\u0022text-align:center;color:#c6a0ef;margin:18px 0;\u0022\u003E\u2500\u2500\u2500\u2500\u2500\u2500 \u25C8 \u2500\u2500\u2500\u2500\u2500\u2500\u003C/p\u003E\r\n\u003Cp style=\u0022margin:0 0 18px 0;\u0022\u003ETest\u003C/p\u003E\r\n\u003Ch2 style=\u0022color:#d9b66e;font-size:20px;margin:22px 0 10px 0;padding-bottom:6px;border-bottom:1px solid #493953;\u0022\u003EDeclared Compatibility\u003C/h2\u003E\r\n\u003Cul style=\u0022padding-left:24px;margin:8px 0;\u0022\u003E\r\n\u003Cli\u003E\u003Cstrong\u003EGame version:\u003C/strong\u003E 1.22.7\u003C/li\u003E\r\n\u003Cli\u003E\u003Cstrong\u003ESide:\u003C/strong\u003E Universal\u003C/li\u003E\r\n\u003Cli\u003E\u003Cstrong\u003ERequired on client:\u003C/strong\u003E Yes\u003C/li\u003E\r\n\u003Cli\u003E\u003Cstrong\u003ERequired on server:\u003C/strong\u003E Yes\u003C/li\u003E\r\n\u003C/ul\u003E\r\n\u003Ch2 style=\u0022color:#d9b66e;font-size:20px;margin:22px 0 10px 0;padding-bottom:6px;border-bottom:1px solid #493953;\u0022\u003EDependencies\u003C/h2\u003E\r\n\u003Cul style=\u0022padding-left:24px;margin:8px 0 16px 0;\u0022\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003Earcanumvoicespells 0.29.3 (Required)\u003C/li\u003E\r\n\u003C/ul\u003E\r\n\u003Ch2 style=\u0022color:#d9b66e;font-size:20px;margin:22px 0 10px 0;padding-bottom:6px;border-bottom:1px solid #493953;\u0022\u003EFeatures\u003C/h2\u003E\r\n\u003Cul style=\u0022padding-left:24px;margin:8px 0 16px 0;\u0022\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003EImplement configurable fortress wall thickness and strengthen speech parameter integrity\u003C/li\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003EImplement spoken fortress heights and protect construction parameter recognition\u003C/li\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003EImplement spoken fortress radii and construction payment enforcement\u003C/li\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003EImplement and verify fortress construction planning\u003C/li\u003E\r\n\u003C/ul\u003E\r\n\u003Ch2 style=\u0022color:#d9b66e;font-size:20px;margin:22px 0 10px 0;padding-bottom:6px;border-bottom:1px solid #493953;\u0022\u003EOther Changes\u003C/h2\u003E\r\n\u003Cul style=\u0022padding-left:24px;margin:8px 0 16px 0;\u0022\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003EPrepare Arcanum Ascendant 0.1.0-pre.1 public beta\u003C/li\u003E\r\n\u003Cli style=\u0022margin-bottom:6px;\u0022\u003EEstablish Arcanum Ascendant development baseline\u003C/li\u003E\r\n\u003C/ul\u003E\r\n\u003C/div\u003E",
+    "renderedPlainText": "Arcanum Ascendant \u2014 0.1.0-pre.1\r\nRelease Notes\r\n\r\nRelease type: Prerelease\r\nRelease date: 2026-12-29\r\n\r\nTest\r\n\r\nDECLARED COMPATIBILITY\r\n  Game version: 1.22.7\r\n  Side: Universal\r\n  Required on client: Yes\r\n  Required on server: Yes\r\n\r\nDEPENDENCIES\r\n- arcanumvoicespells 0.29.3 (Required)\r\n\r\nFEATURES\r\n- Implement configurable fortress wall thickness and strengthen speech parameter integrity\r\n- Implement spoken fortress heights and protect construction parameter recognition\r\n- Implement spoken fortress radii and construction payment enforcement\r\n- Implement and verify fortress construction planning\r\n\r\nOTHER CHANGES\r\n- Prepare Arcanum Ascendant 0.1.0-pre.1 public beta\r\n- Establish Arcanum Ascendant development baseline",
+    "savedAt": "2026-12-29T08:00:33.7039433+00:00"
+  },
+  "qualification": null,
+  "artifacts": [
+    {
+      "fileName": "arcanumascendant_0.1.0-pre.1.zip",
+      "sizeBytes": 826701,
+      "sha256": "61a2ccfae332aeb2f9705a1377a6d9c553ba7ae04b7d6e223b0fe5cf8e2ad6d6",
+      "modId": "arcanumascendant",
+      "version": "0.1.0-pre.1",
+      "validation": "Mod ID and version matched"
+    }
+  ],
+  "preparedAt": "2026-12-29T08:11:56.9976346+00:00",
+  "buildProvenance": "Unverified"
+}
