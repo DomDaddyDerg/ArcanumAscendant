@@ -91,10 +91,24 @@ public class ArcanumAscendantModSystem : ModSystem
         return 0.05;
     }
 
+
     public override void Dispose()
     {
-        ConstructionPatches.Remove();
-
-        base.Dispose();
+        try
+        {
+            ConstructionPatches.Remove();
+        }
+        finally
+        {
+            try
+            {
+                SpellcraftPatches.Remove();
+            }
+            finally
+            {
+                base.Dispose();
+            }
+        }
     }
+
 }

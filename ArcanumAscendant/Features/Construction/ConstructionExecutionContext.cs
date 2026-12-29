@@ -44,7 +44,8 @@ public sealed class ConstructionExecutionContext
         float level,
         float size,
         string? requestedRadius,
-        string? requestedHeight = null)
+        string? requestedHeight = null,
+        string? requestedThickness = null)
     {
         if (!ReferenceEquals(current, this))
         {
@@ -63,7 +64,8 @@ public sealed class ConstructionExecutionContext
             level,
             size,
             requestedRadius,
-            requestedHeight))
+            requestedHeight,
+            requestedThickness))
         {
             return null;
         }

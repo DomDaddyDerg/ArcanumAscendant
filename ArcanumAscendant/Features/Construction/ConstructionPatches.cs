@@ -136,12 +136,15 @@ public static partial class ConstructionPatches
             ?? throw new InvalidOperationException(
                 "Fortress construction has no active approval.");
 
+
         serverApi?.Logger.Notification(
             $"[Arcanum Ascendant] Fortress calculation: " +
             $"Raw radius={radius}, " +
             $"Approved radius={approved.Radius}, " +
             $"Approved height={approved.Height}, " +
+            $"Approved thickness={approved.Thickness}, " +
             $"Approved blocks={approved.BlockCount}");
+
 
         return approved.Radius;
     }
@@ -227,13 +230,18 @@ public static partial class ConstructionPatches
         new CodeInstruction(OpCodes.Callvirt, planGetter)
     });
 
+
         // Apply the approved fortress height.
         PatchFortressHeight(codes);
+
+        // Apply the approved fortress wall thickness.
+        PatchFortressThickness(codes);
 
         // Prevent short branch overflow after IL insertion.
         ExpandShortBranches(codes);
 
         return codes;
+
     }
 
     public static bool BuildPrefix(
@@ -261,6 +269,7 @@ public static partial class ConstructionPatches
                 sizeGetter!.Invoke(__1, null));
 
 
+
             string? requestedRadius =
                 dialGetter!.Invoke(
                     __1,
@@ -273,13 +282,21 @@ public static partial class ConstructionPatches
                     new object[] { "ascendant_height" })
                 as string;
 
+            string? requestedThickness =
+                dialGetter!.Invoke(
+                    __1,
+                    new object[] { "ascendant_thickness" })
+                as string;
+
             __state = ConstructionExecutionContext.Current?
                 .TakeMatching(
                     __0.PlayerUID,
                     level,
                     size,
                     requestedRadius,
-                    requestedHeight);
+                    requestedHeight,
+                    requestedThickness);
+
 
 
             if (__state == null)
@@ -321,13 +338,16 @@ public static partial class ConstructionPatches
         bool matches =
             __state.BlockCount == __result;
 
+
         serverApi?.Logger.Notification(
             $"[Arcanum Ascendant] Geometry verification: " +
             $"Radius={__state.Radius}, " +
             $"Height={__state.Height}, " +
+            $"Thickness={__state.Thickness}, " +
             $"Approved blocks={__state.BlockCount}, " +
             $"Actual queue={__result}, " +
             $"Match={matches}");
+
 
         if (!matches)
         {
@@ -403,5 +423,18 @@ public static partial class ConstructionPatches
                 OpCodes.Call,
                 calculateHeight));
     }
+
+    private static bool SameLocal(
+        CodeInstruction first,
+        CodeInstruction second,
+        Type expectedType)
+    {
+        return first.operand is LocalBuilder firstLocal
+            && second.operand is LocalBuilder secondLocal
+            && firstLocal.LocalIndex == secondLocal.LocalIndex
+            && firstLocal.LocalType == expectedType
+            && secondLocal.LocalType == expectedType;
+    }
+
 
 }

@@ -1,10 +1,12 @@
-﻿using System;
+﻿using ArcanumAscendant.Features.Spellcraft;
+using HarmonyLib;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using HarmonyLib;
+using Vintagestory;
 using Vintagestory.API.Server;
 
 namespace ArcanumAscendant.Features.Construction;
@@ -16,6 +18,8 @@ public static partial class ConstructionPatches
     private static MethodInfo? refuseMethod;
     private static FieldInfo? messageTextField;
     private static FieldInfo? releasePlayerField;
+    private static FieldInfo? speechTalkField;
+    private static FieldInfo? talkWordsField;
 
     private static void ApplyPaymentPatch(Type serverType)
     {
@@ -28,6 +32,25 @@ public static partial class ConstructionPatches
             AccessTools.Inner(serverType, "Speech")
             ?? throw new TypeLoadException(
                 "Epic.Server.Speech");
+
+        speechTalkField =
+            AccessTools.Field(speechType, "Talk")
+            ?? throw new MissingFieldException(
+                "Epic.Server.Speech.Talk");
+
+        talkWordsField =
+            AccessTools.Field(
+                speechTalkField.FieldType,
+                "said")
+            ?? throw new MissingFieldException(
+                "Epic.FreeTalk.said");
+
+        if (!typeof(IEnumerable<string>).IsAssignableFrom(
+            talkWordsField.FieldType))
+        {
+            throw new InvalidOperationException(
+                "Unexpected FreeTalk speech storage type.");
+        }
 
         MethodInfo releaseMethod =
             AccessTools.Method(
@@ -128,6 +151,7 @@ public static partial class ConstructionPatches
     public static bool PrepareConstruction(
         IEnumerable weaves,
         object closure,
+        object speech,
         ref float originalCost,
         out ConstructionExecutionContext? context)
     {
@@ -170,7 +194,6 @@ public static partial class ConstructionPatches
             float size = Convert.ToSingle(
                 sizeGetter!.Invoke(weave, null));
 
-
             string? requestedRadius =
                 dialGetter!.Invoke(
                     weave,
@@ -183,6 +206,34 @@ public static partial class ConstructionPatches
                     new object[] { "ascendant_height" })
                 as string;
 
+            string? requestedThickness =
+                dialGetter!.Invoke(
+                    weave,
+                    new object[] { "ascendant_thickness" })
+                as string;
+            object talk =
+                speechTalkField!.GetValue(speech)
+                ?? throw new InvalidOperationException(
+                    "Could not retrieve casting speech.");
+
+            var words =
+                talkWordsField!.GetValue(talk)
+                    as IEnumerable<string>
+                ?? throw new InvalidOperationException(
+                    "Could not retrieve assembled incantation.");
+
+            string? integrityError =
+                ConstructionParameterRecognition
+                    .FindIncompleteParameter(words);
+
+            if (integrityError != null)
+            {
+                RefuseConstruction(
+                    closure,
+                    integrityError);
+
+                return false;
+            }
             FortressConstructionPlan plan =
                 FortressConstructionPlanner.Create(
                     level,
@@ -190,8 +241,8 @@ public static partial class ConstructionPatches
                     requestedRadius,
                     originalCost,
                     config,
-                    requestedHeight);
-
+                    requestedHeight,
+                    requestedThickness);
 
             if (!plan.Allowed)
             {
@@ -210,25 +261,26 @@ public static partial class ConstructionPatches
                     size,
                     requestedRadius,
                     plan,
-                    requestedHeight);
+                    requestedHeight,
+                    requestedThickness);
 
             context = new ConstructionExecutionContext(
                 new[] { approval });
 
             originalCost = (float)plan.RequiredManaCost;
 
-
             serverApi?.Logger.Notification(
                 $"[Arcanum Ascendant] Construction prepared: " +
                 $"Player={player.PlayerUID}, " +
                 $"Requested radius={requestedRadius ?? "automatic"}, " +
                 $"Requested height={requestedHeight ?? "automatic"}, " +
+                $"Requested thickness={requestedThickness ?? "default"}, " +
                 $"Radius={plan.Radius}, " +
                 $"Height={plan.Height}, " +
+                $"Thickness={plan.Thickness}, " +
                 $"Blocks={plan.BlockCount}, " +
                 $"Original mana={plan.OriginalManaCost:F2}, " +
                 $"Required mana={plan.RequiredManaCost:F2}");
-
 
             return true;
         }
@@ -389,6 +441,9 @@ public static partial class ConstructionPatches
 
                 new CodeInstruction(
                     OpCodes.Ldloc_0),
+
+                new CodeInstruction(
+                    OpCodes.Ldarg_2),
 
                 new CodeInstruction(
                     OpCodes.Ldloca_S,

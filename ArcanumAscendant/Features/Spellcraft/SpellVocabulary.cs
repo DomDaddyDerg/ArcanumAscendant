@@ -8,12 +8,16 @@ public static class SpellVocabulary
 {
     public const string RadiusDial = "ascendant_radius";
     public const string HeightDial = "ascendant_height";
+    public const string ThicknessDial = "ascendant_thickness";
 
     public const int MinimumRadius = 3;
     public const int MaximumRadius = 64;
 
     public const int MinimumHeight = 3;
     public const int MaximumHeight = 64;
+
+    public const int MinimumThickness = 1;
+    public const int MaximumThickness = 16;
 
     private static readonly string[] RadiusPatterns =
     {
@@ -43,6 +47,17 @@ public static class SpellVocabulary
         "height of {0}"
     };
 
+    private static readonly string[] ThicknessPatterns =
+    {
+        "{0} paces thick",
+        "{0} steps thick",
+        "{0} blocks thick",
+        "thickness {0}",
+        "thickness of {0}",
+        "wall thickness {0}",
+        "wall thickness of {0}"
+    };
+
     public static IEnumerable<(
         string Phrase,
         string Role,
@@ -65,6 +80,19 @@ public static class SpellVocabulary
         {
             yield return entry;
         }
+
+        foreach (var entry in GetDialEntries(
+            ThicknessDial,
+            MinimumThickness,
+            MaximumThickness,
+            ThicknessPatterns))
+        {
+            yield return entry;
+        }
+        // Support natural singular thickness phrases.
+        yield return ("one pace thick", "dial", $"{ThicknessDial}:1");
+        yield return ("one step thick", "dial", $"{ThicknessDial}:1");
+        yield return ("one block thick", "dial", $"{ThicknessDial}:1");
     }
 
     private static IEnumerable<(

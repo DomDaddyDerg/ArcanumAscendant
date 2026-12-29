@@ -11,7 +11,8 @@ public static class FortressConstructionPlanner
         string? requestedRadius,
         double originalManaCost,
         ConstructionConfig config,
-        string? requestedHeight = null)
+        string? requestedHeight = null,
+        string? requestedThickness = null)
     {
         ArgumentNullException.ThrowIfNull(config);
 
@@ -32,7 +33,8 @@ public static class FortressConstructionPlanner
                 original.Height,
                 requestedRadius,
                 config,
-                requestedHeight);
+                requestedHeight,
+                requestedThickness);
 
         if (!dimensions.Allowed)
         {
@@ -43,7 +45,8 @@ public static class FortressConstructionPlanner
                 dimensions.BlockCount,
                 originalManaCost,
                 0.0,
-                dimensions.RejectionReason);
+                dimensions.RejectionReason,
+                Thickness: dimensions.Thickness);
         }
 
         double requiredMana =
@@ -58,6 +61,7 @@ public static class FortressConstructionPlanner
             dimensions.Height,
             dimensions.BlockCount,
             originalManaCost,
-            requiredMana);
+            requiredMana,
+            Thickness: dimensions.Thickness);
     }
 }

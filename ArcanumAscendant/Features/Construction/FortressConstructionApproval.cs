@@ -9,14 +9,16 @@ public sealed record FortressConstructionApproval(
     float Size,
     string? RequestedRadius,
     FortressConstructionPlan Plan,
-    string? RequestedHeight = null)
+    string? RequestedHeight = null,
+    string? RequestedThickness = null)
 {
     public bool Matches(
         string playerUid,
         float level,
         float size,
         string? requestedRadius,
-        string? requestedHeight = null)
+        string? requestedHeight = null,
+        string? requestedThickness = null)
     {
         return Plan.Allowed
             && string.Equals(
@@ -32,6 +34,10 @@ public sealed record FortressConstructionApproval(
             && string.Equals(
                 RequestedHeight ?? string.Empty,
                 requestedHeight ?? string.Empty,
+                StringComparison.Ordinal)
+            && string.Equals(
+                RequestedThickness ?? string.Empty,
+                requestedThickness ?? string.Empty,
                 StringComparison.Ordinal);
     }
 }

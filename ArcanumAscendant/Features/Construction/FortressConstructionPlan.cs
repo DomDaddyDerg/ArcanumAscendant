@@ -1,4 +1,5 @@
-﻿namespace ArcanumAscendant.Features.Construction;
+﻿
+namespace ArcanumAscendant.Features.Construction;
 
 public sealed record FortressConstructionPlan(
     bool Allowed,
@@ -7,7 +8,8 @@ public sealed record FortressConstructionPlan(
     int BlockCount,
     double OriginalManaCost,
     double RequiredManaCost,
-    string? RejectionReason = null)
+    string? RejectionReason = null,
+    int Thickness = FortressGeometry.DefaultWallThickness)
 {
     public double AdditionalManaCost =>
         Allowed

@@ -11,7 +11,8 @@ public static class FortressDimensionResolver
         int originalHeight,
         string? requestedRadius,
         ConstructionConfig config,
-        string? requestedHeight = null)
+        string? requestedHeight = null,
+        string? requestedThickness = null)
     {
         int radius;
 
@@ -90,9 +91,52 @@ public static class FortressDimensionResolver
                 config.MaxFortressHeight);
         }
 
+        int thickness = FortressGeometry.DefaultWallThickness;
+
+        if (!string.IsNullOrEmpty(requestedThickness))
+        {
+            if (!int.TryParse(
+                requestedThickness,
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out thickness))
+            {
+                return Reject(
+                    "The requested fortress wall thickness is invalid.");
+            }
+
+            if (thickness < FortressGeometry.DefaultWallThickness)
+            {
+                return Reject(
+                    "The minimum fortress wall thickness is 1 block.");
+            }
+
+            int serverMaximum = Math.Min(
+                config.MaxFortressWallThickness,
+                FortressGeometry.MaximumWallThickness);
+
+            if (thickness > serverMaximum)
+            {
+                return Reject(
+                    $"The requested wall thickness of {thickness} exceeds " +
+                    $"the server limit of {serverMaximum}.");
+            }
+
+            int radiusMaximum = radius - 1;
+
+            if (thickness > radiusMaximum)
+            {
+                return Reject(
+                    $"A fortress with a radius of {radius} blocks " +
+                    $"cannot have walls thicker than " +
+                    $"{radiusMaximum} blocks.");
+            }
+        }
+
         int blockCount = FortressGeometry.CountBlocks(
             radius,
-            height);
+            height,
+            thickness);
 
         if (blockCount > config.MaxConstructionBlocks)
         {
@@ -103,14 +147,16 @@ public static class FortressDimensionResolver
                 blockCount,
                 $"The fortress requires {blockCount:N0} blocks, " +
                 $"exceeding the construction limit of " +
-                $"{config.MaxConstructionBlocks:N0} blocks.");
+                $"{config.MaxConstructionBlocks:N0} blocks.",
+                Thickness: thickness);
         }
 
         return new FortressDimensions(
             true,
             radius,
             height,
-            blockCount);
+            blockCount,
+            Thickness: thickness);
     }
 
     private static FortressDimensions Reject(string reason)
