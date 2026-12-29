@@ -27,6 +27,7 @@ public static class Program
 public class BuildContext : FrostingContext
 {
     public const string ProjectName = "ArcanumAscendant";
+
     public string BuildConfiguration { get; }
     public string Version { get; }
     public string Name { get; }
@@ -35,9 +36,15 @@ public class BuildContext : FrostingContext
     public BuildContext(ICakeContext context)
         : base(context)
     {
-        BuildConfiguration = context.Argument("configuration", "Release");
-        SkipJsonValidation = context.Argument("skipJsonValidation", false);
-        var modInfo = context.DeserializeJsonFromFile<ModInfo>($"../{ProjectName}/modinfo.json");
+        BuildConfiguration = context.Argument(
+            "configuration", "Release");
+
+        SkipJsonValidation = context.Argument(
+            "skipJsonValidation", false);
+
+        var modInfo = context.DeserializeJsonFromFile<ModInfo>(
+            $"../{ProjectName}/modinfo.json");
+
         Version = modInfo.Version;
         Name = modInfo.ModID;
     }
@@ -52,7 +59,10 @@ public sealed class ValidateJsonTask : FrostingTask<BuildContext>
         {
             return;
         }
-        var jsonFiles = context.GetFiles($"../{BuildContext.ProjectName}/assets/**/*.json");
+
+        var jsonFiles = context.GetFiles(
+            $"../{BuildContext.ProjectName}/assets/**/*.json");
+
         foreach (var file in jsonFiles)
         {
             try
@@ -62,7 +72,10 @@ public sealed class ValidateJsonTask : FrostingTask<BuildContext>
             }
             catch (JsonException ex)
             {
-                throw new Exception($"Validation failed for JSON file: {file.FullPath}{Environment.NewLine}{ex.Message}", ex);
+                throw new Exception(
+                    $"Validation failed for JSON file: " +
+                    $"{file.FullPath}{Environment.NewLine}{ex.Message}",
+                    ex);
             }
         }
     }
@@ -74,14 +87,19 @@ public sealed class BuildTask : FrostingTask<BuildContext>
 {
     public override void Run(BuildContext context)
     {
-        context.DotNetClean($"../{BuildContext.ProjectName}/{BuildContext.ProjectName}.csproj",
+        string projectPath =
+            $"../{BuildContext.ProjectName}/" +
+            $"{BuildContext.ProjectName}.csproj";
+
+        context.DotNetClean(
+            projectPath,
             new DotNetCleanSettings
             {
                 Configuration = context.BuildConfiguration
             });
 
-
-        context.DotNetPublish($"../{BuildContext.ProjectName}/{BuildContext.ProjectName}.csproj",
+        context.DotNetPublish(
+            projectPath,
             new DotNetPublishSettings
             {
                 Configuration = context.BuildConfiguration
@@ -95,20 +113,135 @@ public sealed class PackageTask : FrostingTask<BuildContext>
 {
     public override void Run(BuildContext context)
     {
-        context.EnsureDirectoryExists("../Releases");
-        context.CleanDirectory("../Releases");
-        context.EnsureDirectoryExists($"../Releases/{context.Name}");
-        context.CopyFiles($"../{BuildContext.ProjectName}/bin/{context.BuildConfiguration}/Mods/mod/publish/*", $"../Releases/{context.Name}");
-        if (context.DirectoryExists($"../{BuildContext.ProjectName}/assets"))
+        string projectName = BuildContext.ProjectName;
+        string projectDirectory = $"../{projectName}";
+        string releaseDirectory = "../Releases";
+
+        string publishDirectory =
+            $"{projectDirectory}/bin/" +
+            $"{context.BuildConfiguration}/Mods/mod/publish";
+
+        string stagingDirectory =
+            $"{releaseDirectory}/{context.Name}";
+
+        string archivePath =
+            $"{releaseDirectory}/" +
+            $"{context.Name}_{context.Version}.zip";
+
+        string temporaryArchivePath = archivePath + ".tmp";
+
+        // Explicit allowlist of published runtime files.
+        string[] publishedFiles =
         {
-            context.CopyDirectory($"../{BuildContext.ProjectName}/assets", $"../Releases/{context.Name}/assets");
-        }
-        context.CopyFile($"../{BuildContext.ProjectName}/modinfo.json", $"../Releases/{context.Name}/modinfo.json");
-        if (context.FileExists($"../{BuildContext.ProjectName}/modicon.png"))
+            $"{projectName}.dll",
+            $"{projectName}.deps.json",
+            $"{projectName}.pdb"
+        };
+
+        // Required repository documentation.
+        string[] documentationFiles =
         {
-            context.CopyFile($"../{BuildContext.ProjectName}/modicon.png", $"../Releases/{context.Name}/modicon.png");
+            "LICENSE",
+            "README.md",
+            "CHANGELOG.md"
+        };
+
+        // Validate required inputs before changing staging files.
+        foreach (string file in publishedFiles)
+        {
+            RequireFile(context, $"{publishDirectory}/{file}");
         }
-        context.Zip($"../Releases/{context.Name}", $"../Releases/{context.Name}_{context.Version}.zip");
+
+        foreach (string file in documentationFiles)
+        {
+            RequireFile(context, $"../{file}");
+        }
+
+        RequireFile(context, $"{projectDirectory}/modinfo.json");
+
+        if (!context.DirectoryExists($"{projectDirectory}/assets"))
+        {
+            throw new DirectoryNotFoundException(
+                "Required mod assets directory was not found.");
+        }
+
+        // Preserve previously generated release archives.
+        context.EnsureDirectoryExists(releaseDirectory);
+        context.EnsureDirectoryExists(stagingDirectory);
+        context.CleanDirectory(stagingDirectory);
+
+        // Copy only explicitly approved published files.
+        foreach (string file in publishedFiles)
+        {
+            context.CopyFile(
+                $"{publishDirectory}/{file}",
+                $"{stagingDirectory}/{file}");
+        }
+
+        // Copy license and release documentation.
+        foreach (string file in documentationFiles)
+        {
+            context.CopyFile(
+                $"../{file}",
+                $"{stagingDirectory}/{file}");
+        }
+
+        // Copy mod metadata and assets.
+        context.CopyFile(
+            $"{projectDirectory}/modinfo.json",
+            $"{stagingDirectory}/modinfo.json");
+
+        context.CopyDirectory(
+            $"{projectDirectory}/assets",
+            $"{stagingDirectory}/assets");
+
+        // Include the mod icon when available.
+        if (context.FileExists($"{projectDirectory}/modicon.png"))
+        {
+            context.CopyFile(
+                $"{projectDirectory}/modicon.png",
+                $"{stagingDirectory}/modicon.png");
+        }
+
+        // Build a temporary archive before replacing an existing
+        // archive of the same version.
+        if (File.Exists(temporaryArchivePath))
+        {
+            File.Delete(temporaryArchivePath);
+        }
+
+        try
+        {
+            context.Zip(stagingDirectory, temporaryArchivePath);
+
+            File.Move(
+                temporaryArchivePath,
+                archivePath,
+                overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryArchivePath))
+            {
+                File.Delete(temporaryArchivePath);
+            }
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("Release package created successfully:");
+        Console.WriteLine(Path.GetFullPath(archivePath));
+    }
+
+    private static void RequireFile(
+        BuildContext context,
+        string path)
+    {
+        if (!context.FileExists(path))
+        {
+            throw new FileNotFoundException(
+                $"Required packaging file was not found: {path}",
+                path);
+        }
     }
 }
 

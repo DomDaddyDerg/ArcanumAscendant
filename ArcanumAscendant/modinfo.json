@@ -6,8 +6,11 @@
   "authors": [
     "DomDaddyDerg"
   ],
-  "description": "Expands the capabilities of Arcanum's magic system, introducing new possibilities for advanced spellcasting and magical construction.",
-  "version": "0.1.0",
+  "description": "An unofficial expansion for Arcanum: Epic Voice Spells, extending magical construction with configurable fortress dimensions, spoken construction parameters, and balanced mana requirements.",
+  "version": "0.1.0-pre.1",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
   "dependencies": {
     "game": "1.22.7",
     "arcanumvoicespells": "0.29.3"
