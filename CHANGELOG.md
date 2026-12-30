@@ -2,7 +2,11 @@
 
 All notable changes to Arcanum Ascendant will be documented in this file.
 
-## [Unreleased]
+## [0.2.0-pre.1] - 2026-12-29
+
+The Awakening of Utility Magic.
+
+Introduces the first elemental utility spell and establishes the extensible spellcasting framework for future Arcanum Ascendant expansions.
 
 ### Added
 

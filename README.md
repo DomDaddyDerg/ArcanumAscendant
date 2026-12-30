@@ -2,13 +2,15 @@
 
 _Shape the world through the power of your voice._
 
-Arcanum Ascendant is an unofficial expansion for **Arcanum: Epic Voice Spells**, designed to extend its existing magic system with greater spellcasting flexibility, advanced magical construction, and expanded customization.
+Arcanum Ascendant is an unofficial expansion for **Arcanum: Epic Voice Spells**, designed to extend its existing magic system with greater spellcasting flexibility, advanced magical construction, elemental utility spells, and expanded customization.
 
 The project builds upon Arcanum's existing mechanics while preserving its core gameplay, progression, and magical identity.
 
 ## Release Status
 
-**Version:** 0.1.0-pre.1 — Public Beta
+**Version:** 0.2.0-pre.1 — Public Beta
+
+**Release:** The Awakening of Utility Magic
 
 Arcanum Ascendant is under active development. Features, balance, configuration options, and compatibility may change between releases.
 
@@ -65,9 +67,6 @@ Arcanum Ascendant is an expansion, not a standalone magic mod. The original Arca
 
 - Protection of construction parameters during saved incantation recognition.
 
-## Upcoming Features — Unreleased
-
-The following features are implemented in the development source but are not included in the current downloadable public beta.
 
 ### Utility Magic
 
