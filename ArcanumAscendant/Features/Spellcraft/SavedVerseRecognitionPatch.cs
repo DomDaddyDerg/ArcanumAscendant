@@ -60,6 +60,17 @@ public static class SavedVerseRecognitionPatch
             ?? throw new InvalidOperationException(
                 "Missing candidate spell ID.");
 
+        // Protect Free Magic from unrelated Ascendant
+        // verse candidates before native scoring.
+        if (id.StartsWith(
+            "ascendant_",
+            StringComparison.Ordinal))
+        {
+            return AscendantVerseRecognition.Allows(
+                id,
+                speech);
+        }
+
         // Preserve native spell recognition.
         if (!id.StartsWith(
             "own:",

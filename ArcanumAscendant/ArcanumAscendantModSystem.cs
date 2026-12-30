@@ -4,19 +4,32 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 using ArcanumAscendant.Features.Construction;
 using ArcanumAscendant.Features.Spellcraft;
+using ArcanumAscendant.Features.SpellFramework;
+using ArcanumAscendant.Features.Utility.Ignition;
 namespace ArcanumAscendant;
 
 public class ArcanumAscendantModSystem : ModSystem
 {
     private const string ConfigFileName =
         "arcanumascendant-server.json";
+    private bool ownsClientVisuals;
 
     public AscendantConfig Config { get; private set; } = new();
-    
+
+
 
     public override void Start(ICoreAPI api)
     {
         base.Start(api);
+
+        SpellFrameworkPatches.Apply(api, this);
+
+        if (api.Side == EnumAppSide.Client)
+        {
+            ownsClientVisuals = true;
+
+            IgnitionVisualPatches.Apply(api);
+        }
 
         SpellcraftPatches.Apply(api);
 
@@ -24,9 +37,12 @@ public class ArcanumAscendantModSystem : ModSystem
             $"[Arcanum Ascendant] Successfully initialized on {api.Side}.");
     }
 
+
     public override void StartServerSide(ICoreServerAPI api)
     {
         base.StartServerSide(api);
+
+        SpellFrameworkPatches.RegisterServerEffects(api, this);
 
         LoadConfiguration(api);
 
@@ -92,21 +108,41 @@ public class ArcanumAscendantModSystem : ModSystem
     }
 
 
+
     public override void Dispose()
     {
         try
         {
-            ConstructionPatches.Remove();
+            if (ownsClientVisuals)
+            {
+                ownsClientVisuals = false;
+
+                IgnitionVisualPatches.Remove();
+            }
         }
         finally
         {
             try
             {
-                SpellcraftPatches.Remove();
+                ConstructionPatches.Remove();
             }
             finally
             {
-                base.Dispose();
+                try
+                {
+                    SpellcraftPatches.Remove();
+                }
+                finally
+                {
+                    try
+                    {
+                        SpellFrameworkPatches.Remove(this);
+                    }
+                    finally
+                    {
+                        base.Dispose();
+                    }
+                }
             }
         }
     }

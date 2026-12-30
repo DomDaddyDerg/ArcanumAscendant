@@ -2,6 +2,47 @@
 
 All notable changes to Arcanum Ascendant will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Extensible spell registration and execution framework for Arcanum Ascendant.
+- Custom spell definitions integrated into Arcanum's existing spell catalog and grimoire.
+- Ignition, the first elemental utility spell.
+- Targeted magical ignition of supported torches, firepits, forges, and other compatible hearths.
+- Traveling flame effects with animated flame ribbons and embers.
+- Server-side target, range, readiness, and obstruction validation.
+- Native ignition interactions and sound effects.
+- Visual dissipation feedback for unsuccessful or interrupted ignition attempts.
+- Traveling spell lifecycle management and cancellation handling.
+
+### Fixed
+
+- Prevented unrelated partial Ignition incantation matches from interfering with native Free Magic construction spells.
+- Preserved existing construction parameter recognition during custom spell recognition.
+
+### Balance
+
+- Ignition has a base mana cost of 10.
+- Maximum ignition range is 8 blocks.
+- Traveling flame speed is 2 blocks per second.
+- Ignition does not damage entities or ignite arbitrary combustible blocks.
+- Failed ignition attempts remain subject to Arcanum's native mana consumption mechanics.
+
+### Validation
+
+- All 485 automated tests passed.
+- Live qualification covered ignition targets, range restrictions, indoor casting, obstructions, interrupted flights, visual feedback, and native fortress construction regression.
+
+### Known Limitations
+
+- Dedicated multiplayer server qualification remains pending.
+- Client and server spell catalog compatibility negotiation is not yet implemented.
+- Russian and Ukrainian incantations require live qualification.
+- Extended multiplayer visual lifecycle testing remains pending.
+- Additional automated coverage of the traveling spell framework is planned.
+
+
 ## [0.1.0-pre.1] - 2026-12-28
 
 First public beta release.

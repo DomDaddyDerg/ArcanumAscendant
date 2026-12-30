@@ -1,0 +1,55 @@
+﻿{
+  "id": "ascendant_ignite",
+  "element": "fire",
+  "tier": 1,
+  "tierId": "elementary",
+  "manaReserveFraction": 0.35,
+  "wordTimeoutMs": 6500,
+  "minSpeechDurationMs": 2200,
+  "maxSkipsAllowed": 3,
+  "manaCostBase": 10,
+  "manaCostExtension": 0,
+  "cooldownSeconds": 0,
+  "effect": {
+    "type": "ascendant_ignite",
+    "maxRangeBlocks": 8
+  },
+  "chants": {
+    "en": {
+      "title": "Ignition",
+      "text": "Sleeping embers, heed my call. Awaken with the breath of flame.",
+      "lines": [
+        "Sleeping embers,",
+        "heed my call.",
+        "Awaken with the breath of flame."
+      ],
+      "triggerPhrase": "Ignition",
+      "openVocabulary": false,
+      "linesPerPage": 64
+    },
+    "ru": {
+      "title": "Возгорание",
+      "text": "Спящие угли, услышьте мой зов. Пробудитесь дыханием пламени.",
+      "lines": [
+        "Спящие угли,",
+        "услышьте мой зов.",
+        "Пробудитесь дыханием пламени."
+      ],
+      "triggerPhrase": "Возгорание",
+      "openVocabulary": false,
+      "linesPerPage": 64
+    },
+    "uk": {
+      "title": "Запалювання",
+      "text": "Сплячі жарини, почуйте мій поклик. Прокиньтеся від подиху полум'я.",
+      "lines": [
+        "Сплячі жарини,",
+        "почуйте мій поклик.",
+        "Прокиньтеся від подиху полум'я."
+      ],
+      "triggerPhrase": "Запалювання",
+      "openVocabulary": true,
+      "linesPerPage": 64
+    }
+  }
+}

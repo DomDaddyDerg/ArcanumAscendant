@@ -65,6 +65,53 @@ Arcanum Ascendant is an expansion, not a standalone magic mod. The original Arca
 
 - Protection of construction parameters during saved incantation recognition.
 
+## Upcoming Features — Unreleased
+
+The following features are implemented in the development source but are not included in the current downloadable public beta.
+
+### Utility Magic
+
+#### Ignition
+
+An elementary fire spell that sends a small magical flame toward a targeted hearth.
+
+|Property|Value|
+|---|---|
+|Element|Fire|
+|Rank|Elementary|
+|Base Mana Cost|10|
+|Maximum Range|8 blocks|
+|Flame Travel Speed|2 blocks per second|
+
+**Incantation:**
+
+> Sleeping embers, heed my call. Awaken with the breath of flame. Ignition!
+
+Ignition supports compatible unlit torches, prepared firepits, and fueled forges.
+
+The flame travels toward the selected target and performs the ignition interaction upon arrival. Invalid targets, obstructed paths, and interrupted flights prevent successful ignition.
+
+The spell uses Arcanum's existing casting requirements, mana mechanics, and native ignition interactions. It does not function as an offensive projectile or unrestricted fire-starting spell.
+
+Ignition is available through both the grimoire and Free Magic.
+
+### Extensible Spell Framework
+
+Arcanum Ascendant now includes an internal framework for introducing additional spells through Arcanum's existing spellcasting system.
+
+The framework provides:
+
+- Custom spell definitions and catalog integration.
+- Custom spell effect registration and execution.
+- Server-authoritative traveling spell effects.
+- Target and obstruction validation.
+- Integration with native magical visual effects.
+- Spell lifecycle and cancellation management.
+
+This framework provides the foundation for future utility and environmental magic.
+
+Dedicated multiplayer qualification and localized incantation testing remain pending.
+
 
 ## Example Incantation
 
@@ -148,11 +195,23 @@ Back up important worlds before installing or updating beta versions.
 
 ## Development Direction
 
-Arcanum Ascendant is intended to grow beyond magical construction.
+Arcanum Ascendant is expanding beyond magical construction into practical utility and environmental magic.
 
-Future development may include additional utility spells, environmental magic, expanded spell customization, and further improvements to existing Arcanum mechanics.
+Current development focuses on establishing a reusable spell framework and introducing utility spells that complement Arcanum's existing magical progression.
 
-Planned features are subject to change and are not included in the current release unless explicitly documented.
+Future development may include:
+
+- Additional fire and extinguishing spells.
+- Water conjuration and manipulation.
+- Magical temperature regulation.
+- Customizable magical lighting.
+- Environmental and ritual magic.
+- Expanded spell customization.
+- Further improvements to magical construction.
+
+Planned features are subject to change and are not included in published releases unless explicitly documented.
+
+
 
 ## Reporting Issues
 
