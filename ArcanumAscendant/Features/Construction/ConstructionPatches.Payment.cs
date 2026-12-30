@@ -149,11 +149,11 @@ public static partial class ConstructionPatches
     }
 
     public static bool PrepareConstruction(
-        IEnumerable weaves,
-        object closure,
-        object speech,
-        ref float originalCost,
-        out ConstructionExecutionContext? context)
+     IEnumerable weaves,
+     object closure,
+     object speech,
+     ref float originalCost,
+     out ConstructionExecutionContext? context)
     {
         context = null;
 
@@ -161,9 +161,7 @@ public static partial class ConstructionPatches
         {
             var fortresses = weaves
                 .Cast<object>()
-                .Where(w =>
-                    planGetter!.Invoke(w, null)
-                        as string == "fort")
+                .Where(IsFortressWeave)
                 .ToList();
 
             if (fortresses.Count == 0)
@@ -188,29 +186,9 @@ public static partial class ConstructionPatches
                 ?? throw new InvalidOperationException(
                     "Could not identify casting player.");
 
-            float level = Convert.ToSingle(
-                levelGetter!.Invoke(weave, null));
+            FortressConstructionParameters parameters =
+                ReadFortressParameters(weave);
 
-            float size = Convert.ToSingle(
-                sizeGetter!.Invoke(weave, null));
-
-            string? requestedRadius =
-                dialGetter!.Invoke(
-                    weave,
-                    new object[] { "ascendant_radius" })
-                as string;
-
-            string? requestedHeight =
-                dialGetter!.Invoke(
-                    weave,
-                    new object[] { "ascendant_height" })
-                as string;
-
-            string? requestedThickness =
-                dialGetter!.Invoke(
-                    weave,
-                    new object[] { "ascendant_thickness" })
-                as string;
             object talk =
                 speechTalkField!.GetValue(speech)
                 ?? throw new InvalidOperationException(
@@ -218,7 +196,7 @@ public static partial class ConstructionPatches
 
             var words =
                 talkWordsField!.GetValue(talk)
-                    as IEnumerable<string>
+                as IEnumerable<string>
                 ?? throw new InvalidOperationException(
                     "Could not retrieve assembled incantation.");
 
@@ -234,15 +212,16 @@ public static partial class ConstructionPatches
 
                 return false;
             }
+
             FortressConstructionPlan plan =
                 FortressConstructionPlanner.Create(
-                    level,
-                    size,
-                    requestedRadius,
+                    parameters.Level,
+                    parameters.Size,
+                    parameters.RequestedRadius,
                     originalCost,
                     config,
-                    requestedHeight,
-                    requestedThickness);
+                    parameters.RequestedHeight,
+                    parameters.RequestedThickness);
 
             if (!plan.Allowed)
             {
@@ -257,12 +236,12 @@ public static partial class ConstructionPatches
             var approval =
                 new FortressConstructionApproval(
                     player.PlayerUID,
-                    level,
-                    size,
-                    requestedRadius,
+                    parameters.Level,
+                    parameters.Size,
+                    parameters.RequestedRadius,
                     plan,
-                    requestedHeight,
-                    requestedThickness);
+                    parameters.RequestedHeight,
+                    parameters.RequestedThickness);
 
             context = new ConstructionExecutionContext(
                 new[] { approval });
@@ -272,9 +251,9 @@ public static partial class ConstructionPatches
             serverApi?.Logger.Notification(
                 $"[Arcanum Ascendant] Construction prepared: " +
                 $"Player={player.PlayerUID}, " +
-                $"Requested radius={requestedRadius ?? "automatic"}, " +
-                $"Requested height={requestedHeight ?? "automatic"}, " +
-                $"Requested thickness={requestedThickness ?? "default"}, " +
+                $"Requested radius={parameters.RequestedRadius ?? "automatic"}, " +
+                $"Requested height={parameters.RequestedHeight ?? "automatic"}, " +
+                $"Requested thickness={parameters.RequestedThickness ?? "default"}, " +
                 $"Radius={plan.Radius}, " +
                 $"Height={plan.Height}, " +
                 $"Thickness={plan.Thickness}, " +

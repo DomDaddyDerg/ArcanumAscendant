@@ -1,24 +1,22 @@
-﻿
-using System;
+﻿using System;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
-namespace ArcanumAscendant.Features.Utility.Ignition;
+namespace ArcanumAscendant.Features.SpellFramework.Travel;
 
-internal sealed class IgnitionTravelValidator
+internal sealed class SpellTravelValidator
 {
     private const double CollisionSampleDistance = 0.05;
+    private const double RangeTolerance = 0.001;
 
     private readonly ICoreServerAPI api;
-    private readonly NativeIgnitionAdapter adapter;
 
-    public IgnitionTravelValidator(
-        ICoreServerAPI api,
-        NativeIgnitionAdapter adapter)
+    public SpellTravelValidator(ICoreServerAPI api)
     {
+        ArgumentNullException.ThrowIfNull(api);
+
         this.api = api;
-        this.adapter = adapter;
     }
 
     public bool IsCasterValid(IServerPlayer player)
@@ -42,14 +40,13 @@ internal sealed class IgnitionTravelValidator
                entity.Pos.Dimension == 0;
     }
 
-    public bool IsTargetValid(
-        object nativeServer,
+    public Block? GetValidTarget(
         BlockPos target,
         int expectedBlockId)
     {
         if (target.dimension != 0)
         {
-            return false;
+            return null;
         }
 
         IBlockAccessor accessor =
@@ -57,26 +54,35 @@ internal sealed class IgnitionTravelValidator
 
         if (accessor.GetChunkAtBlockPos(target) is null)
         {
-            return false;
+            return null;
         }
 
         Block block = accessor.GetBlock(target);
 
-        return block.Id != 0 &&
-               block.Id == expectedBlockId &&
-               adapter.IsHearth(block) &&
-               adapter.IsIgnitable(nativeServer, block);
+        if (block.Id == 0 ||
+            block.Id != expectedBlockId)
+        {
+            return null;
+        }
+
+        return block;
     }
 
     public bool IsPathClear(
-        object nativeServer,
         Vec3d from,
-        Vec3d to)
+        Vec3d to,
+        double maximumDistance,
+        System.Func<BlockPos, Vec3d, bool> isSolid,
+        string spellName)
     {
+        ArgumentNullException.ThrowIfNull(isSolid);
+
         double distance = from.DistanceTo(to);
 
-        if (!double.IsFinite(distance) ||
-            distance > 8.001)
+        if (!double.IsFinite(maximumDistance) ||
+            maximumDistance <= 0 ||
+            !double.IsFinite(distance) ||
+            distance > maximumDistance + RangeTolerance)
         {
             return false;
         }
@@ -107,21 +113,19 @@ internal sealed class IgnitionTravelValidator
             if (accessor.GetChunkAtBlockPos(position) is null)
             {
                 api.Logger.Notification(
-                    $"[Arcanum Ascendant] Ignition path rejected: " +
+                    $"[Arcanum Ascendant] {spellName} path rejected: " +
                     $"unloaded chunk at {position}.");
 
                 return false;
             }
 
-            if (adapter.IsSolid(
-                nativeServer,
-                position,
-                point))
+            if (isSolid(position, point))
             {
-                Block obstruction = accessor.GetBlock(position);
+                Block obstruction =
+                    accessor.GetBlock(position);
 
                 api.Logger.Notification(
-                    $"[Arcanum Ascendant] Ignition path rejected: " +
+                    $"[Arcanum Ascendant] {spellName} path rejected: " +
                     $"solid obstruction {obstruction.Code} " +
                     $"at {position}. " +
                     $"Sample: {point.X:F4}, " +

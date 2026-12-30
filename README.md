@@ -194,9 +194,18 @@ Back up important worlds before installing or updating beta versions.
 
 ## Development Direction
 
-Arcanum Ascendant is expanding beyond magical construction into practical utility and environmental magic.
+Arcanum Ascendant is expanding beyond magical construction into
+practical utility and environmental magic.
 
-Current development focuses on establishing a reusable spell framework and introducing utility spells that complement Arcanum's existing magical progression.
+The published public beta introduces Ignition and the initial
+extensible spell framework.
+
+Unreleased development has since expanded that framework with
+shared targeting, traveling spell execution, visual routing,
+animation management, spell metadata, numerical parameter
+handling, and lifecycle infrastructure.
+
+The next planned utility spell is Extinguish.
 
 Future development may include:
 
@@ -208,7 +217,15 @@ Future development may include:
 - Expanded spell customization.
 - Further improvements to magical construction.
 
-Planned features are subject to change and are not included in published releases unless explicitly documented.
+Planned features are subject to change and are not included in
+published releases unless explicitly documented.
+
+### Developer Documentation
+
+See [Architecture and Spell Development](docs/ARCHITECTURE.md)
+for the internal architecture, spell implementation workflow,
+native integration requirements, lifecycle management, and
+development qualification results.
 
 
 

@@ -1,19 +1,14 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
-using HarmonyLib;
+using ArcanumAscendant.Features.SpellFramework.Registration;
+using ArcanumAscendant.Infrastructure.Reflection;
 using Vintagestory.API.Common;
 
 namespace ArcanumAscendant.Features.SpellFramework;
 
 internal static class SpellCatalogExtender
 {
-    private static readonly string[] Definitions =
-    {
-        "ignite"
-    };
-
     public static Array Extend(
         Array nativeCatalog,
         ICoreAPI api)
@@ -27,10 +22,10 @@ internal static class SpellCatalogExtender
                 "Unable to determine native spell type.");
 
         FieldInfo idField =
-            AccessTools.Field(spellType, "Id")
-            ?? throw new MissingFieldException(
-                spellType.FullName,
-                "Id");
+            NativeReflection.RequireField(
+                spellType,
+                "Id",
+                typeof(string));
 
         var knownIds = new HashSet<string>(
             StringComparer.OrdinalIgnoreCase);
@@ -54,14 +49,30 @@ internal static class SpellCatalogExtender
 
         var additions = new List<object>();
 
-        foreach (string definition in Definitions)
+        foreach (var registration in SpellRegistrations.All)
         {
             object spell = SpellDefinitionLoader.Load(
                 api,
-                definition,
+                registration.DefinitionName,
                 spellType);
 
             string id = GetSpellId(spell, idField);
+
+            if (!string.Equals(
+                id,
+                registration.SpellId,
+                StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Spell definition ID mismatch. " +
+                    $"Expected: {registration.SpellId}, " +
+                    $"actual: {id}.");
+            }
+
+            ValidateEffectId(
+                spell,
+                spellType,
+                registration);
 
             if (!knownIds.Add(id))
             {
@@ -117,5 +128,45 @@ internal static class SpellCatalogExtender
         }
 
         return id;
+    }
+
+    private static void ValidateEffectId(
+        object spell,
+        Type spellType,
+        SpellRegistration registration)
+    {
+        FieldInfo effectField = spellType.GetField(
+            "Effect",
+            BindingFlags.Instance |
+            BindingFlags.Public |
+            BindingFlags.NonPublic)
+            ?? throw new MissingFieldException(
+                spellType.FullName,
+                "Effect");
+
+        object effect = effectField.GetValue(spell)
+            ?? throw new InvalidOperationException(
+                $"Missing effect for {registration.SpellId}.");
+
+        FieldInfo typeField =
+            NativeReflection.RequireField(
+                effectField.FieldType,
+                "Type",
+                typeof(string));
+
+        string? effectId =
+            typeField.GetValue(effect) as string;
+
+        if (!string.Equals(
+            effectId,
+            registration.EffectId,
+            StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Spell effect ID mismatch for " +
+                $"{registration.SpellId}. " +
+                $"Expected: {registration.EffectId}, " +
+                $"actual: {effectId}.");
+        }
     }
 }

@@ -2,6 +2,7 @@
 using System;
 using System.Linq.Expressions;
 using System.Reflection;
+using ArcanumAscendant.Infrastructure.Reflection;
 using HarmonyLib;
 
 namespace ArcanumAscendant.Features.SpellFramework.Visuals;
@@ -25,8 +26,7 @@ internal sealed class NativeAnimationAdapter
     public NativeAnimationAdapter()
     {
         Type stageType =
-            AccessTools.TypeByName("Epic.Stage")
-            ?? throw new TypeLoadException("Epic.Stage");
+            NativeReflection.RequireType("Epic.Stage");
 
         actorType =
             AccessTools.Inner(stageType, "Actor")
@@ -36,39 +36,32 @@ internal sealed class NativeAnimationAdapter
         callbackType =
             typeof(Action<>).MakeGenericType(actorType);
 
-        addMethod = AccessTools.Method(
+        addMethod = NativeReflection.RequireMethod(
             stageType,
             "Add",
-            new[]
-            {
-                typeof(float),
-                callbackType,
-                typeof(float)
-            })
-            ?? throw new MissingMethodException(
-                stageType.FullName,
-                "Add");
+            actorType,
+            false,
+            typeof(float),
+            callbackType,
+            typeof(float));
 
-        if (addMethod.IsStatic ||
-            addMethod.ReturnType != actorType)
-        {
-            throw new InvalidOperationException(
-                "Unexpected native animation method.");
-        }
-
-        ageField = RequireField(
+        ageField = NativeReflection.RequireField(
+            actorType,
             "Age",
             typeof(float));
 
-        deltaTimeField = RequireField(
+        deltaTimeField = NativeReflection.RequireField(
+            actorType,
             "Dt",
             typeof(float));
 
-        progressField = RequireField(
+        progressField = NativeReflection.RequireField(
+            actorType,
             "U",
             typeof(float));
 
-        deadField = RequireField(
+        deadField = NativeReflection.RequireField(
+            actorType,
             "Dead",
             typeof(bool));
 
@@ -139,26 +132,6 @@ internal sealed class NativeAnimationAdapter
             deltaTimeField,
             progressField,
             deadField);
-    }
-
-    private FieldInfo RequireField(
-        string name,
-        Type expectedType)
-    {
-        FieldInfo field =
-            AccessTools.Field(actorType, name)
-            ?? throw new MissingFieldException(
-                actorType.FullName,
-                name);
-
-        if (field.IsStatic ||
-            field.FieldType != expectedType)
-        {
-            throw new InvalidOperationException(
-                $"Unexpected native actor field: {name}");
-        }
-
-        return field;
     }
 
     private Func<Action<object>, Delegate>

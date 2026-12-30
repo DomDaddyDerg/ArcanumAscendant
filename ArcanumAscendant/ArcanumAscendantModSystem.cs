@@ -5,14 +5,20 @@ using Vintagestory.API.Server;
 using ArcanumAscendant.Features.Construction;
 using ArcanumAscendant.Features.Spellcraft;
 using ArcanumAscendant.Features.SpellFramework;
-using ArcanumAscendant.Features.Utility.Ignition;
+using ArcanumAscendant.Features.SpellFramework.Visuals;
+using ArcanumAscendant.Infrastructure.Lifecycle;
+
 namespace ArcanumAscendant;
 
 public class ArcanumAscendantModSystem : ModSystem
 {
     private const string ConfigFileName =
         "arcanumascendant-server.json";
-    private bool ownsClientVisuals;
+    private readonly CleanupScope cleanup = new();
+
+    private bool started;
+    private bool serverStarted;
+    private bool baseDisposed;
 
     public AscendantConfig Config { get; private set; } = new();
 
@@ -20,38 +26,96 @@ public class ArcanumAscendantModSystem : ModSystem
 
     public override void Start(ICoreAPI api)
     {
-        base.Start(api);
-
-        SpellFrameworkPatches.Apply(api, this);
-
-        if (api.Side == EnumAppSide.Client)
+        if (started)
         {
-            ownsClientVisuals = true;
-
-            IgnitionVisualPatches.Apply(api);
+            return;
         }
 
-        SpellcraftPatches.Apply(api);
+        started = true;
 
-        api.Logger.Notification(
-            $"[Arcanum Ascendant] Successfully initialized on {api.Side}.");
+        try
+        {
+            base.Start(api);
+
+            cleanup.Add(
+                () => SpellFrameworkPatches.Remove(this));
+
+            SpellFrameworkPatches.Apply(api, this);
+
+            if (api.Side == EnumAppSide.Client)
+            {
+                cleanup.Add(
+                    () => TravelingSpellVisualPatches.Remove(this));
+
+                TravelingSpellVisualPatches.Apply(api, this);
+            }
+
+            cleanup.Add(
+                () => SpellcraftPatches.Remove(this));
+
+            SpellcraftPatches.Apply(api, this);
+
+            api.Logger.Notification(
+                $"[Arcanum Ascendant] Initialization completed on {api.Side}.");
+        }
+        catch (Exception ex)
+        {
+            RollbackInitialization(ex);
+
+            throw;
+        }
     }
 
 
     public override void StartServerSide(ICoreServerAPI api)
     {
-        base.StartServerSide(api);
+        if (serverStarted)
+        {
+            return;
+        }
 
-        SpellFrameworkPatches.RegisterServerEffects(api, this);
+        serverStarted = true;
 
-        LoadConfiguration(api);
+        try
+        {
+            base.StartServerSide(api);
 
-        ConstructionPatches.Apply(
-            api,
-            Config.Construction
-        );
+            SpellFrameworkPatches.RegisterServerEffects(
+                api,
+                this);
+
+            LoadConfiguration(api);
+
+            cleanup.Add(
+                () => ConstructionPatches.Remove(this));
+
+            ConstructionPatches.Apply(
+                api,
+                Config.Construction,
+                this);
+        }
+        catch (Exception ex)
+        {
+            RollbackInitialization(ex);
+
+            throw;
+        }
     }
-
+    private void RollbackInitialization(Exception originalError)
+    {
+        try
+        {
+            Dispose();
+        }
+        catch (Exception cleanupError)
+        {
+            throw new AggregateException(
+                "Arcanum Ascendant initialization and " +
+                "rollback failed.",
+                originalError,
+                cleanupError);
+        }
+    }
     private void LoadConfiguration(ICoreServerAPI api)
     {
         try
@@ -106,45 +170,15 @@ public class ArcanumAscendantModSystem : ModSystem
     {
         return 0.05;
     }
-
-
-
     public override void Dispose()
     {
-        try
-        {
-            if (ownsClientVisuals)
-            {
-                ownsClientVisuals = false;
+        cleanup.Dispose();
 
-                IgnitionVisualPatches.Remove();
-            }
-        }
-        finally
+        if (!baseDisposed)
         {
-            try
-            {
-                ConstructionPatches.Remove();
-            }
-            finally
-            {
-                try
-                {
-                    SpellcraftPatches.Remove();
-                }
-                finally
-                {
-                    try
-                    {
-                        SpellFrameworkPatches.Remove(this);
-                    }
-                    finally
-                    {
-                        base.Dispose();
-                    }
-                }
-            }
+            base.Dispose();
+
+            baseDisposed = true;
         }
     }
-
 }

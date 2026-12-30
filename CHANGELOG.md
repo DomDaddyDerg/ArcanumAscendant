@@ -2,6 +2,67 @@
 
 All notable changes to Arcanum Ascendant will be documented in this file.
 
+## [Unreleased]
+
+### Architecture
+
+- Centralized native reflection resolution and signature validation.
+- Introduced reusable block targeting and travel validation.
+- Introduced a shared traveling block spell execution pipeline.
+- Generalized traveling spell visual messaging and decoding.
+- Introduced shared visual routing and animation management.
+- Separated spell metadata, recognition rules, runtime registration,
+  effect handlers, and visual renderers.
+- Added metadata and runtime registration consistency validation.
+- Introduced reusable numerical speech and integer parameter handling.
+- Consolidated native fortress parameter extraction.
+- Refactored Ignition to use the shared spell framework.
+- Removed superseded Ignition-specific infrastructure.
+
+### Reliability
+
+- Added reference-based patch ownership tracking.
+- Added initialization rollback and ordered cleanup management.
+- Added retryable cleanup actions.
+- Improved server traveling effect lifecycle management.
+- Improved animation ownership and dead-flight pruning.
+- Retained failed visual cleanup operations for retry where possible.
+- Tracked failed framework cleanup owners independently.
+- Added safeguards against initialization with unresolved cleanup.
+
+### Documentation
+
+- Added an architecture and spell development guide.
+- Documented shared framework responsibilities and extension points.
+- Documented native compatibility and lifecycle requirements.
+- Documented remaining architectural limitations.
+
+### Validation
+
+- Added 104 automated tests.
+- All 589 automated tests passed.
+- Verified native animation, rendering, and ignition signatures.
+- Verified matching client and server spell catalogs.
+- Preserved all 99 native spells and Ignition's existing catalog slot.
+- Passed five focused runtime qualification checks covering
+  initialization, Ignition, failure feedback, fortress construction,
+  and world exit and reentry.
+- No Ascendant errors appeared in the supplied final qualification logs.
+
+### Known Limitations
+
+- Dedicated multiplayer qualification remains pending.
+- Client/server catalog compatibility negotiation remains unimplemented.
+- Native callback threading assumptions remain unqualified.
+- Exceptional native cleanup recovery has not been comprehensively
+  fault-injected.
+
+### Development
+
+- Completed milestone 139: reusable spell framework architecture.
+- Prepared the framework for milestone 140: Extinguish.
+- No new spell or public release is introduced by this milestone.
+
 ## [0.2.0-pre.1] - 2026-12-29
 
 The Awakening of Utility Magic.

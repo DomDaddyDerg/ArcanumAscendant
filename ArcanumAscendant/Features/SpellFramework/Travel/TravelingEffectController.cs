@@ -20,6 +20,8 @@ internal sealed class TravelingEffectController : IDisposable
 
     private bool disposed;
 
+    private bool listenerRemoved;
+
     public int Count => effects.Count;
 
     private sealed record ActiveEffect(
@@ -37,9 +39,6 @@ internal sealed class TravelingEffectController : IDisposable
         listenerId = api.Event.RegisterGameTickListener(
             Tick,
             TickIntervalMs);
-
-        api.Logger.Notification(
-            "[Arcanum Ascendant] Traveling effect controller initialized.");
     }
 
     public bool TryStart(
@@ -100,9 +99,14 @@ internal sealed class TravelingEffectController : IDisposable
 
         foreach (ActiveEffect active in snapshot)
         {
+            if (disposed)
+            {
+                return;
+            }
+
             TravelingEffect effect = active.Effect;
 
-            if (!effects.ContainsKey(effect.Id))
+            if (!OwnsEffect(active))
             {
                 continue;
             }
@@ -115,13 +119,20 @@ internal sealed class TravelingEffectController : IDisposable
                     continue;
                 }
 
-
                 Vec3d previous = effect.Position;
 
                 Vec3d proposed = effect.PreviewPosition(
                     deltaTime);
 
-                if (!active.CanTravel(previous, proposed))
+                bool canTravel =
+                    active.CanTravel(previous, proposed);
+
+                if (disposed || !OwnsEffect(active))
+                {
+                    continue;
+                }
+
+                if (!canTravel || effect.IsCancelled)
                 {
                     Cancel(effect.Id);
                     continue;
@@ -129,8 +140,8 @@ internal sealed class TravelingEffectController : IDisposable
 
                 effect.Advance(deltaTime);
 
-
                 if (effect.HasArrived &&
+                    OwnsEffect(active) &&
                     effects.Remove(effect.Id))
                 {
                     InvokeSafely(
@@ -144,11 +155,20 @@ internal sealed class TravelingEffectController : IDisposable
                     $"[Arcanum Ascendant] Traveling effect " +
                     $"{effect.Id} failed: {ex}");
 
-                Cancel(effect.Id);
+                if (OwnsEffect(active))
+                {
+                    Cancel(effect.Id);
+                }
             }
         }
     }
-
+    private bool OwnsEffect(ActiveEffect active)
+    {
+        return effects.TryGetValue(
+                   active.Effect.Id,
+                   out var current) &&
+               ReferenceEquals(current, active);
+    }
     private void InvokeSafely(
         Action<TravelingEffect> callback,
         TravelingEffect effect)
@@ -167,32 +187,45 @@ internal sealed class TravelingEffectController : IDisposable
 
     public void Dispose()
     {
-        if (disposed)
-        {
-            return;
-        }
-
         disposed = true;
 
-        try
-        {
-            api.Event.UnregisterGameTickListener(
-                listenerId);
-        }
-        finally
-        {
-            var remaining = new List<Guid>(
-                effects.Keys);
+        var errors = new List<Exception>();
 
-            foreach (Guid id in remaining)
+        if (!listenerRemoved)
+        {
+            try
+            {
+                api.Event.UnregisterGameTickListener(
+                    listenerId);
+
+                listenerRemoved = true;
+            }
+            catch (Exception ex)
+            {
+                errors.Add(ex);
+            }
+        }
+
+        var remaining = new List<Guid>(
+            effects.Keys);
+
+        foreach (Guid id in remaining)
+        {
+            try
             {
                 Cancel(id);
             }
-
-            effects.Clear();
+            catch (Exception ex)
+            {
+                errors.Add(ex);
+            }
         }
 
-        api.Logger.Notification(
-            "[Arcanum Ascendant] Traveling effect controller disposed.");
+        if (errors.Count > 0)
+        {
+            throw new AggregateException(
+                "Traveling effect controller cleanup failed.",
+                errors);
+        }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using static ArcanumAscendant.Features.Spellcraft.NumericSpeech;
 
 namespace ArcanumAscendant.Features.Spellcraft;
 
@@ -18,7 +19,8 @@ public static class ConstructionParameterRecognition
                 int separator = entry.Key.IndexOf(':');
 
                 return new ParameterPhrase(
-                    entry.Phrase.Split(' ',
+                    entry.Phrase.Split(
+                        ' ',
                         StringSplitOptions.RemoveEmptyEntries),
                     entry.Key[..separator],
                     entry.Key[(separator + 1)..]);
@@ -26,51 +28,28 @@ public static class ConstructionParameterRecognition
             .OrderByDescending(entry => entry.Tokens.Length)
             .ToArray();
 
-    private static readonly string[][] NumberFragments =
-        Enumerable.Range(0, 1000)
-            .Select(number =>
-                Tokenize(new[] { NumberWords.ToEnglish(number) }))
-            .OrderByDescending(tokens => tokens.Length)
-            .ToArray();
-
-    private static readonly HashSet<string> NumberTokens =
-        NumberFragments
-            .SelectMany(tokens => tokens)
-            .ToHashSet(StringComparer.Ordinal);
-
-    private static bool IsNumberToken(string token)
-    {
-        return NumberTokens.Contains(token) ||
-            token.All(char.IsDigit);
-    }
+    private static readonly IReadOnlyDictionary<string, string>
+        MeasurementUnits =
+            new Dictionary<string, string>(
+                StringComparer.Ordinal)
+            {
+                ["pace"] = "paces",
+                ["paces"] = "paces",
+                ["step"] = "steps",
+                ["steps"] = "steps",
+                ["block"] = "blocks",
+                ["blocks"] = "blocks"
+            };
 
     private static bool MatchesCompleteParameter(
         string[] tokens,
         int start,
         ParameterPhrase phrase)
     {
-        if (!Matches(tokens, start, phrase.Tokens))
-            return false;
-
-        int end = start + phrase.Tokens.Length;
-
-        // Prevent matching the suffix of a larger number.
-        if (IsNumberToken(phrase.Tokens[0]) &&
-            start > 0 &&
-            IsNumberToken(tokens[start - 1]))
-        {
-            return false;
-        }
-
-        // Prevent matching the prefix of a larger number.
-        if (IsNumberToken(phrase.Tokens[^1]) &&
-            end < tokens.Length &&
-            IsNumberToken(tokens[end]))
-        {
-            return false;
-        }
-
-        return true;
+        return MatchesCompletePhrase(
+            tokens,
+            start,
+            phrase.Tokens);
     }
 
     public static IReadOnlyDictionary<string, string> Extract(
@@ -104,26 +83,6 @@ public static class ConstructionParameterRecognition
         return parameters;
     }
 
-    private static string[] Tokenize(
-        IEnumerable<string> speech)
-    {
-        ArgumentNullException.ThrowIfNull(speech);
-
-        string normalized =
-            SpeechNormalization.NormalizeNumbers(
-                string.Join(" ", speech))
-            .Replace('-', ' ')
-            .ToLowerInvariant();
-
-        return normalized.Split(
-            new[]
-            {
-                ' ', '\t', '\r', '\n',
-                ',', '.', '!', '?', ';', ':'
-            },
-            StringSplitOptions.RemoveEmptyEntries);
-    }
-
     public static bool Equivalent(
         IReadOnlyDictionary<string, string> first,
         IReadOnlyDictionary<string, string> second)
@@ -139,28 +98,6 @@ public static class ConstructionParameterRecognition
                     StringComparison.Ordinal));
     }
 
-    private static bool Matches(
-        string[] speech,
-        int start,
-        string[] phrase)
-    {
-        if (start + phrase.Length > speech.Length)
-            return false;
-
-        for (int index = 0; index < phrase.Length; index++)
-        {
-            if (!string.Equals(
-                speech[start + index],
-                phrase[index],
-                StringComparison.Ordinal))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public static string? FindIncompleteParameter(
         IEnumerable<string> speech)
     {
@@ -168,10 +105,10 @@ public static class ConstructionParameterRecognition
 
         for (int index = 0; index < tokens.Length; index++)
         {
-            // Skip complete, supported parameter expressions.
-            ParameterPhrase? complete = Phrases.FirstOrDefault(
-                phrase => MatchesCompleteParameter(
-                    tokens, index, phrase));
+            ParameterPhrase? complete =
+                Phrases.FirstOrDefault(
+                    phrase => MatchesCompleteParameter(
+                        tokens, index, phrase));
 
             if (complete != null)
             {
@@ -180,8 +117,10 @@ public static class ConstructionParameterRecognition
             }
 
             if (index + 1 >= tokens.Length)
+            {
                 continue;
-            // Reject unsupported keyword-first numerical parameters.
+            }
+
             string? parameter = tokens[index] switch
             {
                 "radius" or "reach" => "radius",
@@ -203,7 +142,8 @@ public static class ConstructionParameterRecognition
                 if (numberIndex < tokens.Length &&
                     IsNumberToken(tokens[numberIndex]))
                 {
-                    return $"Incomplete or unsupported fortress {parameter}. " +
+                    return
+                        $"Incomplete or unsupported fortress {parameter}. " +
                         $"Specify a supported numerical {parameter}.";
                 }
             }
@@ -262,49 +202,16 @@ public static class ConstructionParameterRecognition
     public static IReadOnlyList<string> ExtractMeasurements(
         IEnumerable<string> speech)
     {
-        string[] tokens = Tokenize(speech);
-
-        var measurements = new List<string>();
-
-        for (int index = 0; index < tokens.Length; index++)
-        {
-            foreach (string[] number in NumberFragments)
-            {
-                int unitIndex = index + number.Length;
-
-                if (unitIndex >= tokens.Length)
-                    continue;
-
-                if (!Matches(tokens, index, number))
-                    continue;
-
-                string? unit = tokens[unitIndex] switch
-                {
-                    "pace" or "paces" => "paces",
-                    "step" or "steps" => "steps",
-                    "block" or "blocks" => "blocks",
-                    _ => null
-                };
-
-                if (unit == null)
-                    continue;
-
-                measurements.Add(
-                    $"{string.Join(" ", number)} {unit}");
-
-                index = unitIndex;
-
-                break;
-            }
-        }
-
-        return measurements;
+        return NumericSpeech.ExtractMeasurements(
+            speech,
+            MeasurementUnits);
     }
 
     private static IReadOnlyList<string> ExtractKeywordParameters(
         IEnumerable<string> speech)
     {
         string[] tokens = Tokenize(speech);
+
         var parameters = new List<string>();
 
         for (int index = 0; index < tokens.Length; index++)
@@ -318,21 +225,29 @@ public static class ConstructionParameterRecognition
             };
 
             if (parameter == null)
+            {
                 continue;
+            }
 
             int start = index + 1;
-            bool hasOf = start < tokens.Length && tokens[start] == "of";
+
+            bool hasOf =
+                start < tokens.Length &&
+                tokens[start] == "of";
 
             if (hasOf)
+            {
                 start++;
+            }
 
             int end = start;
 
-            while (end < tokens.Length && IsNumberToken(tokens[end]))
+            while (end < tokens.Length &&
+                IsNumberToken(tokens[end]))
+            {
                 end++;
+            }
 
-            // Preserve explicit numerical intent, even outside the vocabulary.
-            // Also preserve an unfinished "keyword of" expression.
             if (end > start || hasOf)
             {
                 parameters.Add(

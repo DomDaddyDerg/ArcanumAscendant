@@ -15,7 +15,11 @@ public static partial class ConstructionPatches
     private static FortressConstructionPlan? activeBuildPlan;
     private const string HarmonyId =
         "arcanumascendant.construction";
+    private static readonly object LifecycleLock = new();
 
+    private static object? serverOwner;
+
+    private static bool cleanupRequired;
     private static Harmony? harmony;
     private static ConstructionConfig config = new();
     private static MethodInfo? planGetter;
@@ -24,99 +28,189 @@ public static partial class ConstructionPatches
     private static MethodInfo? levelGetter;
     private static MethodInfo? sizeGetter;
     public static void Apply(
-        ICoreServerAPI api,
-        ConstructionConfig settings)
+    ICoreServerAPI api,
+    ConstructionConfig settings,
+    object owner)
     {
-        if (!settings.Enabled)
-        {
-            api.Logger.Notification(
-                "[Arcanum Ascendant] Construction patches disabled."
-            );
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(owner);
 
-            return;
+        lock (LifecycleLock)
+        {
+            if (cleanupRequired)
+            {
+                throw new InvalidOperationException(
+                    "Construction patches require cleanup before initialization.");
+            }
+
+            if (serverOwner != null)
+            {
+                if (ReferenceEquals(serverOwner, owner))
+                {
+                    return;
+                }
+
+                throw new InvalidOperationException(
+                    "Construction patches already belong to another server.");
+            }
+
+            if (!settings.Enabled)
+            {
+                api.Logger.Notification(
+                    "[Arcanum Ascendant] Construction patches disabled.");
+
+                return;
+            }
+
+            serverOwner = owner;
+            config = settings;
+            serverApi = api;
+
+            try
+            {
+                Install();
+
+                api.Logger.Notification(
+                    "[Arcanum Ascendant] Construction planning, " +
+                    "payment and execution patches applied.");
+            }
+            catch (Exception ex)
+            {
+                api.Logger.Error(
+                    $"[Arcanum Ascendant] Construction patch failed: {ex}");
+
+                RemoveInstalledPatches();
+            }
         }
+    }
+    private static void Install()
+    {
+        Type serverType =
+            AccessTools.TypeByName("Epic.Server")
+            ?? throw new TypeLoadException(
+                "Epic.Server");
 
-        config = settings;
-        serverApi = api;
-        try
-        {
-            Type serverType = AccessTools.TypeByName("Epic.Server")
-                ?? throw new TypeLoadException("Epic.Server");
+        Type weaveType =
+            AccessTools.TypeByName("Epic.FreeWeave")
+            ?? throw new TypeLoadException(
+                "Epic.FreeWeave");
 
-            Type weaveType = AccessTools.TypeByName("Epic.FreeWeave")
-                ?? throw new TypeLoadException("Epic.FreeWeave");
-
-            MethodInfo buildMethod = AccessTools.Method(
+        MethodInfo buildMethod =
+            AccessTools.Method(
                 serverType,
                 "Build",
-                new[] { typeof(IServerPlayer), weaveType }
-            ) ?? throw new MissingMethodException(
-                "Epic.Server.Build"
-            );
+                new[]
+                {
+                typeof(IServerPlayer),
+                weaveType
+                })
+            ?? throw new MissingMethodException(
+                "Epic.Server.Build");
 
-            planGetter = AccessTools.PropertyGetter(
+        planGetter =
+            AccessTools.PropertyGetter(
                 weaveType,
-                "Plan"
-            ) ?? throw new MissingMethodException(
-                "Epic.FreeWeave.get_Plan"
-            );
+                "Plan")
+            ?? throw new MissingMethodException(
+                "Epic.FreeWeave.get_Plan");
 
-            dialGetter = AccessTools.Method(
+        dialGetter =
+            AccessTools.Method(
                 weaveType,
                 "Dial",
                 new[] { typeof(string) })
-             ?? throw new MissingMethodException("Epic.FreeWeave.Dial");
+            ?? throw new MissingMethodException(
+                "Epic.FreeWeave.Dial");
 
-            levelGetter = AccessTools.PropertyGetter(
-                weaveType, "Level")
-                ?? throw new MissingMethodException(
-                    "Epic.FreeWeave.get_Level");
+        levelGetter =
+            AccessTools.PropertyGetter(
+                weaveType,
+                "Level")
+            ?? throw new MissingMethodException(
+                "Epic.FreeWeave.get_Level");
 
-            sizeGetter = AccessTools.PropertyGetter(
-                weaveType, "Size")
-                ?? throw new MissingMethodException(
-                    "Epic.FreeWeave.get_Size");
+        sizeGetter =
+            AccessTools.PropertyGetter(
+                weaveType,
+                "Size")
+            ?? throw new MissingMethodException(
+                "Epic.FreeWeave.get_Size");
 
-            harmony = new Harmony(HarmonyId);
+        harmony = new Harmony(HarmonyId);
 
-            harmony.Patch(
-                buildMethod,
-                prefix: new HarmonyMethod(
-                    typeof(ConstructionPatches),
-                    nameof(BuildPrefix)),
-                postfix: new HarmonyMethod(
-                    typeof(ConstructionPatches),
-                    nameof(BuildPostfix)),
-                transpiler: new HarmonyMethod(
-                    typeof(ConstructionPatches),
-                    nameof(BuildTranspiler)),
-                finalizer: new HarmonyMethod(
-                    typeof(ConstructionPatches),
-                    nameof(BuildFinalizer)));
+        harmony.Patch(
+            buildMethod,
+            prefix: new HarmonyMethod(
+                typeof(ConstructionPatches),
+                nameof(BuildPrefix)),
+            postfix: new HarmonyMethod(
+                typeof(ConstructionPatches),
+                nameof(BuildPostfix)),
+            transpiler: new HarmonyMethod(
+                typeof(ConstructionPatches),
+                nameof(BuildTranspiler)),
+            finalizer: new HarmonyMethod(
+                typeof(ConstructionPatches),
+                nameof(BuildFinalizer)));
 
-            ApplyPaymentPatch(serverType);
+        ApplyPaymentPatch(serverType);
+    }
+    public static void Remove(object owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
 
-            api.Logger.Notification(
-                "[Arcanum Ascendant] Construction planning, " +
-                "payment and execution patches applied.");
+        lock (LifecycleLock)
+        {
+            if (!ReferenceEquals(serverOwner, owner))
+            {
+                return;
+            }
+
+            RemoveInstalledPatches();
+        }
+    }
+    private static void RemoveInstalledPatches()
+    {
+        cleanupRequired = true;
+
+        try
+        {
+            harmony?.UnpatchAll(HarmonyId);
         }
         catch (Exception ex)
         {
-            Remove();
+            serverApi?.Logger.Error(
+                $"[Arcanum Ascendant] Construction unpatching failed: {ex}");
 
-            api.Logger.Error(
-                $"[Arcanum Ascendant] Construction patch failed: {ex}"
-            );
+            throw;
         }
-    }
 
-    public static void Remove()
-    {
-        harmony?.UnpatchAll(HarmonyId);
         harmony = null;
-        serverApi = null;
-    }
 
+        activeBuildPlan = null;
+
+        planGetter = null;
+        dialGetter = null;
+        levelGetter = null;
+        sizeGetter = null;
+
+        payMethod = null;
+        gatheredMethod = null;
+        refuseMethod = null;
+
+        messageTextField = null;
+        releasePlayerField = null;
+        speechTalkField = null;
+        talkWordsField = null;
+
+        config = new ConstructionConfig();
+
+        serverApi = null;
+        serverOwner = null;
+
+        cleanupRequired = false;
+    }
     public static int CalculateRadius(
     int radius,
     int minimum,
@@ -254,50 +348,22 @@ public static partial class ConstructionPatches
 
         try
         {
-            string? plan =
-                planGetter!.Invoke(__1, null) as string;
-
-            if (plan != "fort")
+            if (!IsFortressWeave(__1))
             {
                 return true;
             }
 
-            float level = Convert.ToSingle(
-                levelGetter!.Invoke(__1, null));
-
-            float size = Convert.ToSingle(
-                sizeGetter!.Invoke(__1, null));
-
-
-
-            string? requestedRadius =
-                dialGetter!.Invoke(
-                    __1,
-                    new object[] { "ascendant_radius" })
-                as string;
-
-            string? requestedHeight =
-                dialGetter!.Invoke(
-                    __1,
-                    new object[] { "ascendant_height" })
-                as string;
-
-            string? requestedThickness =
-                dialGetter!.Invoke(
-                    __1,
-                    new object[] { "ascendant_thickness" })
-                as string;
+            FortressConstructionParameters parameters =
+                ReadFortressParameters(__1);
 
             __state = ConstructionExecutionContext.Current?
                 .TakeMatching(
                     __0.PlayerUID,
-                    level,
-                    size,
-                    requestedRadius,
-                    requestedHeight,
-                    requestedThickness);
-
-
+                    parameters.Level,
+                    parameters.Size,
+                    parameters.RequestedRadius,
+                    parameters.RequestedHeight,
+                    parameters.RequestedThickness);
 
             if (__state == null)
             {

@@ -1,31 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
+using ArcanumAscendant.Features.SpellFramework.Registration;
 
 namespace ArcanumAscendant.Features.Spellcraft;
 
 public static class AscendantVerseRecognition
 {
-    private static readonly Dictionary<string, string[]> Anchors =
-        new(StringComparer.Ordinal)
-        {
-            ["ascendant_ignite"] = new[]
-            {
-                // English
-                "embers",
-                "flame",
-
-                // Russian
-                "угли",
-                "пламени",
-
-                // Ukrainian
-                "жарини",
-                "полум'я",
-                "полум’я"
-            }
-        };
-
     public static bool Allows(
         string spellId,
         IReadOnlyList<string> speech)
@@ -41,18 +21,15 @@ public static class AscendantVerseRecognition
             return true;
         }
 
-        // Ascendant spells must explicitly define
-        // their free-casting recognition anchors.
-        if (!Anchors.TryGetValue(
-            spellId,
-            out string[]? anchors))
+        // Unknown Ascendant spells remain ineligible.
+        if (!SpellMetadataCatalog.TryGet(
+                spellId,
+                out var metadata) ||
+            metadata is null)
         {
             return false;
         }
 
-        return speech.Any(word =>
-            anchors.Contains(
-                word,
-                StringComparer.OrdinalIgnoreCase));
+        return metadata.Recognition.Allows(speech);
     }
 }

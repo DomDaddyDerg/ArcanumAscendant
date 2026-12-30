@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Reflection;
-using HarmonyLib;
+using ArcanumAscendant.Infrastructure.Reflection;
 using Vintagestory.API.MathTools;
 using System.Collections.Generic;
 
@@ -25,121 +25,102 @@ internal sealed class NativeFlameRenderer
 
     public NativeFlameRenderer()
     {
-        Type clientType = RequireType("Epic.Client");
-        Type pyreType = RequireType("Epic.Pyre");
-        Type stageType = RequireType("Epic.Stage");
-        Type flameKitType = RequireType("Epic.FlameKit");
+        Type clientType =
+            NativeReflection.RequireType("Epic.Client");
 
-        Type kindlingType = RequireType("Epic.Kindling");
-        Type toneType = RequireType("Epic.Tone");
+        Type pyreType =
+            NativeReflection.RequireType("Epic.Pyre");
+
+        Type stageType =
+            NativeReflection.RequireType("Epic.Stage");
+
+        Type flameKitType =
+            NativeReflection.RequireType("Epic.FlameKit");
+
+        Type kindlingType =
+            NativeReflection.RequireType("Epic.Kindling");
+
+        Type toneType =
+            NativeReflection.RequireType("Epic.Tone");
+
+        Type surfType =
+            NativeReflection.RequireType("Epic.Surf");
 
         Type nullableToneType =
             typeof(Nullable<>).MakeGenericType(toneType);
 
-        playDissipateMethod = AccessTools.Method(
+        playDissipateMethod = NativeReflection.RequireMethod(
             pyreType,
             "PlayDissipate",
-            new[]
-            {
-                typeof(string),
-                typeof(Vec3d)
-            })
-            ?? throw new MissingMethodException(
-                pyreType.FullName,
-                "PlayDissipate");
+            typeof(void),
+            false,
+            typeof(string),
+            typeof(Vec3d));
 
-                dissipateWispsMethod = AccessTools.Method(
-                    pyreType,
-                    "DissipateWisps",
-                    new[]
-                    {
-                typeof(Vec3d),
-                typeof(string),
-                typeof(float)
-                    })
-                    ?? throw new MissingMethodException(
-                        pyreType.FullName,
-                        "DissipateWisps");
+        dissipateWispsMethod = NativeReflection.RequireMethod(
+            pyreType,
+            "DissipateWisps",
+            typeof(void),
+            false,
+            typeof(Vec3d),
+            typeof(string),
+            typeof(float));
 
-                if (playDissipateMethod.IsStatic ||
-                    playDissipateMethod.ReturnType != typeof(void) ||
-                    dissipateWispsMethod.IsStatic ||
-                    dissipateWispsMethod.ReturnType != typeof(void))
-                {
-                    throw new InvalidOperationException(
-                        "Unexpected native dissipation method signatures.");
-                }
+        burnMethod = NativeReflection.RequireMethod(
+            kindlingType,
+            "Burn",
+            typeof(void),
+            true,
+            stageType,
+            typeof(Vec3d),
+            typeof(float),
+            typeof(Vec3d),
+            typeof(float),
+            typeof(string),
+            typeof(float),
+            typeof(float),
+            typeof(float),
+            typeof(int),
+            nullableToneType);
 
-                burnMethod = AccessTools.Method(
-                    kindlingType,
-                    "Burn",
-                    new[]
-                    {
-                stageType,
-                typeof(Vec3d),
-                typeof(float),
-                typeof(Vec3d),
-                typeof(float),
-                typeof(string),
-                typeof(float),
-                typeof(float),
-                typeof(float),
-                typeof(int),
-                nullableToneType
-                    })
-                    ?? throw new MissingMethodException(
-                        kindlingType.FullName,
-                        "Burn");
-                tongueMethod = AccessTools.Method(
+        tongueMethod = NativeReflection.RequireMethod(
             kindlingType,
             "Tongue",
-            new[]
-            {
-                stageType,
-                typeof(Vec3d),
-                typeof(float),
-                typeof(float),
-                typeof(float),
-                typeof(float)
-            })
-            ?? throw new MissingMethodException(
-                kindlingType.FullName,
-                "Tongue");
+            typeof(void),
+            true,
+            stageType,
+            typeof(Vec3d),
+            typeof(float),
+            typeof(float),
+            typeof(float),
+            typeof(float));
 
-        embersMethod = AccessTools.Method(
+        embersMethod = NativeReflection.RequireMethod(
             kindlingType,
             "Embers",
-            new[]
-            {
-        stageType,
-        typeof(Vec3d),
-        typeof(float),
-        typeof(float),
-        typeof(Vec3f),
-        typeof(float),
-        typeof(float),
-        typeof(float),
-        typeof(float)
-            })
-            ?? throw new MissingMethodException(
-                kindlingType.FullName,
-                "Embers");
-        Type surfType = RequireType("Epic.Surf");
+            typeof(void),
+            true,
+            stageType,
+            typeof(Vec3d),
+            typeof(float),
+            typeof(float),
+            typeof(Vec3f),
+            typeof(float),
+            typeof(float),
+            typeof(float),
+            typeof(float));
 
-        FieldInfo lickField = AccessTools.Field(
-            kindlingType,
-            "Lick")
-            ?? throw new MissingFieldException(
-                kindlingType.FullName,
-                "Lick");
-
-        if (!surfType.IsValueType ||
-            !lickField.IsStatic ||
-            lickField.FieldType != surfType)
+        if (!surfType.IsValueType)
         {
             throw new InvalidOperationException(
                 "Unexpected native flame surface structure.");
         }
+
+        FieldInfo lickField = NativeReflection.RequireField(
+            kindlingType,
+            "Lick",
+            surfType,
+            true);
 
         ribbonSurface = lickField.GetValue(null)
             ?? throw new InvalidOperationException(
@@ -149,105 +130,53 @@ internal sealed class NativeFlameRenderer
         SetSurfaceFloat(surfType, ribbonSurface, "Erode", 0.52f);
         SetSurfaceFloat(surfType, ribbonSurface, "Near", 1.6f);
 
-        ribbonMethod = AccessTools.Method(
+        ribbonMethod = NativeReflection.RequireMethod(
             stageType,
             "Ribbon",
-            new[]
-            {
-        typeof(IReadOnlyList<Vec3d>),
-        surfType.MakeByRefType(),
-        typeof(Func<float, float>),
-        typeof(Func<float, float>),
-        typeof(int)
-            })
-            ?? throw new MissingMethodException(
-                stageType.FullName,
-                "Ribbon");
+            typeof(void),
+            false,
+            typeof(IReadOnlyList<Vec3d>),
+            surfType.MakeByRefType(),
+            typeof(Func<float, float>),
+            typeof(Func<float, float>),
+            typeof(int));
 
-        if (ribbonMethod.IsStatic ||
-            ribbonMethod.ReturnType != typeof(void))
-        {
-            throw new InvalidOperationException(
-                "Unexpected native Ribbon method signature.");
-        }
-        if (!tongueMethod.IsStatic ||
-            tongueMethod.ReturnType != typeof(void))
-        {
-            throw new InvalidOperationException(
-                "Unexpected native Tongue method signature.");
-        }
-
-        if (!embersMethod.IsStatic ||
-            embersMethod.ReturnType != typeof(void))
-        {
-            throw new InvalidOperationException(
-                "Unexpected native Embers method signature.");
-        }
-        if (!burnMethod.IsStatic ||
-            burnMethod.ReturnType != typeof(void))
-        {
-            throw new InvalidOperationException(
-                "Unexpected native Kindling.Burn signature.");
-        }
-
-        fireField = AccessTools.Field(
+        fireField = NativeReflection.RequireField(
             clientType,
-            "fire")
-            ?? throw new MissingFieldException(
-                clientType.FullName,
-                "fire");
+            "fire",
+            pyreType);
 
-        goneField = AccessTools.Field(
+        goneField = NativeReflection.RequireField(
             pyreType,
-            "gone")
-            ?? throw new MissingFieldException(
-                pyreType.FullName,
-                "gone");
+            "gone",
+            typeof(bool));
 
-        sceneProperty = AccessTools.Property(
+        sceneProperty = NativeReflection.RequireProperty(
             pyreType,
-            "Scene")
-            ?? throw new MissingMemberException(
-                pyreType.FullName,
-                "Scene");
+            "Scene",
+            stageType);
 
-        clearCasterOrbsMethod = AccessTools.Method(
-            pyreType,
-            "ClearCasterOrbs",
-            new[] { typeof(long) })
-            ?? throw new MissingMethodException(
-                pyreType.FullName,
-                "ClearCasterOrbs");
+        clearCasterOrbsMethod =
+            NativeReflection.RequireMethod(
+                pyreType,
+                "ClearCasterOrbs",
+                typeof(void),
+                false,
+                typeof(long));
 
-        fireMethod = AccessTools.Method(
+        fireMethod = NativeReflection.RequireMethod(
             flameKitType,
             "Fire",
-            new[]
-            {
-                stageType,
-                typeof(Vec3d),
-                typeof(int),
-                typeof(float),
-                typeof(Vec3f),
-                typeof(float),
-                typeof(float),
-                typeof(float)
-            })
-            ?? throw new MissingMethodException(
-                flameKitType.FullName,
-                "Fire");
-
-        if (fireField.FieldType != pyreType ||
-            goneField.FieldType != typeof(bool) ||
-            sceneProperty.PropertyType != stageType ||
-            !fireMethod.IsStatic ||
-            fireMethod.ReturnType != typeof(void) ||
-            clearCasterOrbsMethod.IsStatic ||
-            clearCasterOrbsMethod.ReturnType != typeof(void))
-        {
-            throw new InvalidOperationException(
-                "Unexpected native flame renderer structure.");
-        }
+            typeof(void),
+            true,
+            stageType,
+            typeof(Vec3d),
+            typeof(int),
+            typeof(float),
+            typeof(Vec3f),
+            typeof(float),
+            typeof(float),
+            typeof(float));
     }
     public void RenderDissipation(
     object nativeClient,
@@ -324,22 +253,14 @@ internal sealed class NativeFlameRenderer
     string fieldName,
     float value)
     {
-        FieldInfo field = AccessTools.Field(
+        FieldInfo field = NativeReflection.RequireField(
             surfaceType,
-            fieldName)
-            ?? throw new MissingFieldException(
-                surfaceType.FullName,
-                fieldName);
-
-        if (field.IsStatic ||
-            field.FieldType != typeof(float))
-        {
-            throw new InvalidOperationException(
-                $"Unexpected native surface field: {fieldName}");
-        }
+            fieldName,
+            typeof(float));
 
         field.SetValue(surface, value);
     }
+
     public object? GetStage(object nativeClient)
     {
         object? pyre = GetActivePyre(nativeClient);
@@ -403,12 +324,6 @@ internal sealed class NativeFlameRenderer
         }
 
         return pyre;
-    }
-
-    private static Type RequireType(string name)
-    {
-        return AccessTools.TypeByName(name)
-            ?? throw new TypeLoadException(name);
     }
 
     public void RenderFlameBody(

@@ -1,6 +1,6 @@
 ﻿
 using System;
-using System.Globalization;
+using ArcanumAscendant.Features.SpellFramework.Parameters;
 
 namespace ArcanumAscendant.Features.Construction;
 
@@ -14,73 +14,55 @@ public static class FortressDimensionResolver
         string? requestedHeight = null,
         string? requestedThickness = null)
     {
-        int radius;
+        var radiusResult = IntegerSpellParameter.Resolve(
+            requestedRadius,
+            3,
+            config.MaxFortressRadius);
 
-        if (!string.IsNullOrEmpty(requestedRadius))
+        if (radiusResult.IsSpecified &&
+            !radiusResult.IsValid)
         {
-            if (!int.TryParse(
-                requestedRadius,
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out radius))
-            {
-                return Reject(
-                    "The requested fortress radius is invalid.");
-            }
-
-            if (radius < 3)
-            {
-                return Reject(
-                    "The minimum fortress radius is 3 blocks.");
-            }
-
-            if (radius > config.MaxFortressRadius)
-            {
-                return Reject(
-                    $"The requested radius of {radius} exceeds " +
-                    $"the server limit of {config.MaxFortressRadius}.");
-            }
+            return RejectParameter(
+                radiusResult,
+                "radius",
+                3,
+                config.MaxFortressRadius);
         }
-        else
-        {
-            radius = FortressScaling.CalculateRadius(
+
+        int radius = radiusResult.IsSpecified
+            ? radiusResult.Value
+            : FortressScaling.CalculateRadius(
                 originalRadius,
                 3,
                 18,
                 "fort",
                 config);
+
+        var heightResult = IntegerSpellParameter.Resolve(
+            requestedHeight,
+            3,
+            config.MaxFortressHeight);
+
+        if (heightResult.IsSpecified &&
+            !heightResult.IsValid)
+        {
+            return RejectParameter(
+                heightResult,
+                "height",
+                3,
+                config.MaxFortressHeight);
         }
 
         int height;
 
-        if (!string.IsNullOrEmpty(requestedHeight))
+        if (heightResult.IsSpecified)
         {
-            if (!int.TryParse(
-                requestedHeight,
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out height))
-            {
-                return Reject(
-                    "The requested fortress height is invalid.");
-            }
-
-            if (height < 3)
-            {
-                return Reject(
-                    "The minimum fortress height is 3 blocks.");
-            }
-
-            if (height > config.MaxFortressHeight)
-            {
-                return Reject(
-                    $"The requested height of {height} exceeds " +
-                    $"the server limit of {config.MaxFortressHeight}.");
-            }
+            height = heightResult.Value;
         }
         else
         {
-            if (originalHeight < 1 || originalHeight > 64)
+            if (originalHeight < 1 ||
+                originalHeight > 64)
             {
                 return Reject(
                     "The calculated fortress height is invalid.");
@@ -91,36 +73,30 @@ public static class FortressDimensionResolver
                 config.MaxFortressHeight);
         }
 
-        int thickness = FortressGeometry.DefaultWallThickness;
+        int thickness =
+            FortressGeometry.DefaultWallThickness;
 
-        if (!string.IsNullOrEmpty(requestedThickness))
+        int serverMaximum = Math.Min(
+            config.MaxFortressWallThickness,
+            FortressGeometry.MaximumWallThickness);
+
+        var thicknessResult = IntegerSpellParameter.Resolve(
+            requestedThickness,
+            FortressGeometry.DefaultWallThickness,
+            serverMaximum);
+
+        if (thicknessResult.IsSpecified)
         {
-            if (!int.TryParse(
-                requestedThickness,
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out thickness))
+            if (!thicknessResult.IsValid)
             {
-                return Reject(
-                    "The requested fortress wall thickness is invalid.");
+                return RejectParameter(
+                    thicknessResult,
+                    "wall thickness",
+                    FortressGeometry.DefaultWallThickness,
+                    serverMaximum);
             }
 
-            if (thickness < FortressGeometry.DefaultWallThickness)
-            {
-                return Reject(
-                    "The minimum fortress wall thickness is 1 block.");
-            }
-
-            int serverMaximum = Math.Min(
-                config.MaxFortressWallThickness,
-                FortressGeometry.MaximumWallThickness);
-
-            if (thickness > serverMaximum)
-            {
-                return Reject(
-                    $"The requested wall thickness of {thickness} exceeds " +
-                    $"the server limit of {serverMaximum}.");
-            }
+            thickness = thicknessResult.Value;
 
             int radiusMaximum = radius - 1;
 
@@ -157,6 +133,36 @@ public static class FortressDimensionResolver
             height,
             blockCount,
             Thickness: thickness);
+    }
+
+    private static FortressDimensions RejectParameter(
+        IntegerParameterResult result,
+        string parameterName,
+        int minimum,
+        int maximum)
+    {
+        string unit = minimum == 1
+            ? "block"
+            : "blocks";
+
+        string reason = result.Status switch
+        {
+            IntegerParameterStatus.Invalid =>
+                $"The requested fortress {parameterName} is invalid.",
+
+            IntegerParameterStatus.BelowMinimum =>
+                $"The minimum fortress {parameterName} " +
+                $"is {minimum} {unit}.",
+
+            IntegerParameterStatus.AboveMaximum =>
+                $"The requested {parameterName} of {result.Value} " +
+                $"exceeds the server limit of {maximum}.",
+
+            _ => throw new InvalidOperationException(
+                $"Unexpected parameter status: {result.Status}")
+        };
+
+        return Reject(reason);
     }
 
     private static FortressDimensions Reject(string reason)

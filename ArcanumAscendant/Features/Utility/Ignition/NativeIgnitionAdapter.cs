@@ -1,7 +1,7 @@
 ﻿
 using System;
 using System.Reflection;
-using HarmonyLib;
+using ArcanumAscendant.Infrastructure.Reflection;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -11,7 +11,7 @@ namespace ArcanumAscendant.Features.Utility.Ignition;
 
 internal sealed class NativeIgnitionAdapter
 {
-    private readonly Type serverType;
+
 
     private readonly MethodInfo kindlesMethod;
     private readonly MethodInfo hearthMethod;
@@ -21,35 +21,38 @@ internal sealed class NativeIgnitionAdapter
 
     public NativeIgnitionAdapter(Type serverType)
     {
-        this.serverType = serverType;
-
-        kindlesMethod = RequireMethod(
+        kindlesMethod = NativeReflection.RequireMethod(
+            serverType,
             "Kindles",
             typeof(bool),
             false,
             typeof(Block));
 
-        hearthMethod = RequireMethod(
+        hearthMethod = NativeReflection.RequireMethod(
+            serverType,
             "Hearth",
             typeof(bool),
             true,
             typeof(Block));
 
-        lightMethod = RequireMethod(
+        lightMethod = NativeReflection.RequireMethod(
+            serverType,
             "Light",
             typeof(bool),
             false,
             typeof(IServerPlayer),
             typeof(BlockPos));
 
-        solidMethod = RequireMethod(
+        solidMethod = NativeReflection.RequireMethod(
+            serverType,
             "Solid",
             typeof(bool),
             false,
             typeof(BlockPos),
             typeof(Vec3d));
 
-        crackleMethod = RequireMethod(
+        crackleMethod = NativeReflection.RequireMethod(
+            serverType,
             "Crackle",
             typeof(void),
             false,
@@ -142,30 +145,5 @@ internal sealed class NativeIgnitionAdapter
         crackleMethod.Invoke(
             nativeServer,
             new object[] { position });
-    }
-
-    private MethodInfo RequireMethod(
-        string name,
-        Type returnType,
-        bool isStatic,
-        params Type[] parameterTypes)
-    {
-        MethodInfo method = AccessTools.Method(
-            serverType,
-            name,
-            parameterTypes)
-            ?? throw new MissingMethodException(
-                serverType.FullName,
-                name);
-
-        if (method.ReturnType != returnType ||
-            method.IsStatic != isStatic)
-        {
-            throw new InvalidOperationException(
-                $"Unexpected native ignition method " +
-                $"signature: {name}");
-        }
-
-        return method;
     }
 }

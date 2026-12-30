@@ -31,5 +31,15 @@
     <Compile Include="..\ArcanumAscendant\Features\Spellcraft\SpellVocabulary.cs" Link="SpellVocabulary.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Spellcraft\ConstructionParameterRecognition.cs" Link="ConstructionParameterRecognition.cs" />
     <Compile Include="..\ArcanumAscendant\Features\Spellcraft\AscendantVerseRecognition.cs" Link="AscendantVerseRecognition.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Registration\SpellRecognitionRules.cs" Link="Registration\SpellRecognitionRules.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Registration\SpellMetadata.cs" Link="Registration\SpellMetadata.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Registration\SpellMetadataCatalog.cs" Link="Registration\SpellMetadataCatalog.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Utility\Ignition\IgnitionMetadata.cs" Link="Utility\Ignition\IgnitionMetadata.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Parameters\IntegerSpellParameter.cs" Link="Parameters\IntegerSpellParameter.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Parameters\IntegerParameterStatus.cs" Link="Parameters\IntegerParameterStatus.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Parameters\IntegerParameterResult.cs" Link="Parameters\IntegerParameterResult.cs" />
+    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\NumericSpeech.cs" Link="NumericSpeech.cs" />
+    <Compile Include="..\ArcanumAscendant\Infrastructure\Lifecycle\PatchOwners.cs" Link="Lifecycle\PatchOwners.cs" />
+    <Compile Include="..\ArcanumAscendant\Infrastructure\Lifecycle\CleanupScope.cs" Link="Lifecycle\CleanupScope.cs" />
   </ItemGroup>
 </Project>

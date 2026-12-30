@@ -1,11 +1,13 @@
 ﻿using System.Collections.Generic;
-using ArcanumAscendant.Features.Utility.Ignition;
 using HarmonyLib;
 using System;
 using System.Reflection;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 using ArcanumAscendant.Features.SpellFramework.Travel;
+using ArcanumAscendant.Features.SpellFramework.Registration;
+using ArcanumAscendant.Infrastructure.Reflection;
+using ArcanumAscendant.Infrastructure.Lifecycle;
 
 namespace ArcanumAscendant.Features.SpellFramework;
 
@@ -15,8 +17,12 @@ public static class SpellFrameworkPatches
         "arcanumascendant.spellframework";
     private static readonly object LifecycleLock = new();
 
-    private static readonly HashSet<object> Owners =
-        new(ReferenceEqualityComparer.Instance);
+    private static readonly PatchOwners Owners = new();
+
+    private static readonly PatchOwners FailedCleanupOwners = new();
+
+    private static bool cleanupRequired =>
+        FailedCleanupOwners.Count > 0;
     private static object? serverOwner;
     private static TravelingEffectController? travelController;
     private static Harmony? harmony;
@@ -26,38 +32,54 @@ public static class SpellFrameworkPatches
 
 
     public static void Apply(
-        ICoreAPI api,
-        object owner)
+    ICoreAPI api,
+    object owner)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(owner);
 
         lock (LifecycleLock)
         {
+            if (cleanupRequired)
+            {
+                throw new InvalidOperationException(
+                    "Spell framework requires cleanup " +
+                    "before initialization.");
+            }
+
             if (Owners.Contains(owner))
-            {
-                return;
-            }
-
-            if (harmony is null)
-            {
-                Install(api);
-            }
-
-            if (harmony is null)
             {
                 return;
             }
 
             Owners.Add(owner);
 
-            api.Logger.Notification(
-                $"[Arcanum Ascendant] Spell framework " +
-                $"owner acquired on {api.Side}. " +
-                $"Active owners: {Owners.Count}");
+            try
+            {
+                if (harmony is null)
+                {
+                    Install(api);
+                }
+
+                if (harmony is null)
+                {
+                    Owners.Remove(owner);
+                    return;
+                }
+
+                api.Logger.Notification(
+                    "[Arcanum Ascendant] Spell framework " +
+                    $"owner acquired on {api.Side}. " +
+                    $"Active owners: {Owners.Count}");
+            }
+            catch
+            {
+                FailedCleanupOwners.Add(owner);
+
+                throw;
+            }
         }
     }
-
 
     public static void Remove(object owner)
     {
@@ -65,33 +87,35 @@ public static class SpellFrameworkPatches
 
         lock (LifecycleLock)
         {
-            if (!Owners.Remove(owner))
+            if (!Owners.Contains(owner))
             {
                 return;
             }
 
-            if (ReferenceEquals(serverOwner, owner))
+            try
             {
-                DisposeTravelController();
-                registry?.Clear();
-                serverOwner = null;
+                if (ReferenceEquals(serverOwner, owner))
+                {
+                    ReleaseServerEffects();
+                }
 
-                logger?.Notification(
-                    "[Arcanum Ascendant] Server effects released.");
+                if (Owners.Count == 1)
+                {
+                    Uninstall();
+                }
+
+                Owners.Remove(owner);
+
+                FailedCleanupOwners.Remove(owner);
             }
-
-            logger?.Notification(
-                $"[Arcanum Ascendant] Spell framework " +
-                $"owner released. " +
-                $"Active owners: {Owners.Count}");
-
-            if (Owners.Count == 0)
+            catch
             {
-                Uninstall();
+                FailedCleanupOwners.Add(owner);
+
+                throw;
             }
         }
     }
-
 
     private static void Install(ICoreAPI api)
     {
@@ -213,11 +237,10 @@ public static class SpellFrameworkPatches
             $"{catalog.Length} spells.");
     }
 
-
-
     private static void Uninstall()
     {
-        DisposeTravelController();
+        ReleaseServerEffects();
+
         harmony?.UnpatchAll(HarmonyId);
 
         harmony = null;
@@ -226,12 +249,19 @@ public static class SpellFrameworkPatches
         registry?.Clear();
         registry = null;
 
-        serverOwner = null;
         logger = null;
     }
 
+    private static void ReleaseServerEffects()
+    {
+        // Disable custom effect dispatch before
+        // disposing outstanding traveling effects.
+        registry?.Clear();
 
+        DisposeTravelController();
 
+        serverOwner = null;
+    }
     public static bool DispatchEffect(
         object __instance,
         object __0,
@@ -295,18 +325,22 @@ public static class SpellFrameworkPatches
         }
     }
 
-
-
-
     public static void RegisterServerEffects(
-        ICoreServerAPI api,
-        object owner)
+    ICoreServerAPI api,
+    object owner)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(owner);
 
         lock (LifecycleLock)
         {
+            if (cleanupRequired)
+            {
+                throw new InvalidOperationException(
+                    "Spell framework requires cleanup " +
+                    "before server effect registration.");
+            }
+
             if (!Owners.Contains(owner))
             {
                 api.Logger.Error(
@@ -330,6 +364,8 @@ public static class SpellFrameworkPatches
                 return;
             }
 
+            serverOwner = owner;
+
             try
             {
                 var activeRegistry = registry
@@ -337,46 +373,62 @@ public static class SpellFrameworkPatches
                         "Spell effect registry is unavailable.");
 
                 Type serverType =
-                    AccessTools.TypeByName("Epic.Server")
-                    ?? throw new TypeLoadException("Epic.Server");
+                    NativeReflection.RequireType("Epic.Server");
 
-
-                var adapter = new NativeIgnitionAdapter(
-                    serverType);
-
-                var visualAdapter = new NativeIgnitionVisualAdapter(
-                    serverType);
-
-                travelController =
+                var controller =
                     new TravelingEffectController(api);
 
-                var handler = new IgnitionEffectHandler(
-                    api,
-                    adapter,
-                    visualAdapter,
-                    travelController);
+                travelController = controller;
 
+                foreach (var registration in SpellRegistrations.All)
+                {
+                    ISpellEffectHandler handler =
+                        registration.CreateServerHandler(
+                            api,
+                            serverType,
+                            controller);
 
-                activeRegistry.Register(handler);
+                    if (!string.Equals(
+                        handler.EffectId,
+                        registration.EffectId,
+                        StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException(
+                            "Server effect registration mismatch. " +
+                            $"Expected: {registration.EffectId}, " +
+                            $"actual: {handler.EffectId}.");
+                    }
 
-                serverOwner = owner;
+                    activeRegistry.Register(handler);
+
+                    api.Logger.Notification(
+                        "[Arcanum Ascendant] Registered server effect: " +
+                        $"{handler.EffectId}");
+                }
 
                 api.Logger.Notification(
-                    $"[Arcanum Ascendant] Registered server effect: " +
-                    $"{handler.EffectId}");
-
-                api.Logger.Notification(
-                    $"[Arcanum Ascendant] Registered server effects: " +
+                    "[Arcanum Ascendant] Registered server effects: " +
                     $"{activeRegistry.Count}");
             }
             catch (Exception ex)
             {
-                DisposeTravelController();
-                registry?.Clear();
-                serverOwner = null;
+                try
+                {
+                    ReleaseServerEffects();
+                }
+                catch (Exception cleanupError)
+                {
+                    FailedCleanupOwners.Add(owner);
+
+                    throw new AggregateException(
+                        "Server effect initialization and " +
+                        "rollback failed.",
+                        ex,
+                        cleanupError);
+                }
 
                 api.Logger.Error(
-                    $"[Arcanum Ascendant] Server effect " +
+                    "[Arcanum Ascendant] Server effect " +
                     $"registration failed: {ex}");
             }
         }
@@ -384,21 +436,24 @@ public static class SpellFrameworkPatches
 
     private static void DisposeTravelController()
     {
-        TravelingEffectController? controller =
-            travelController;
-
-        travelController = null;
+        if (travelController is null)
+        {
+            return;
+        }
 
         try
         {
-            controller?.Dispose();
+            travelController.Dispose();
+
+            travelController = null;
         }
         catch (Exception ex)
         {
             logger?.Error(
-                $"[Arcanum Ascendant] Traveling effect " +
+                "[Arcanum Ascendant] Traveling effect " +
                 $"controller cleanup failed: {ex}");
+
+            throw;
         }
     }
-
 }

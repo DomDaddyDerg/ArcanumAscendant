@@ -1,70 +1,55 @@
-﻿
-using System;
+﻿using System;
 using System.Reflection;
 using System.Threading;
-using HarmonyLib;
+using ArcanumAscendant.Infrastructure.Reflection;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
-namespace ArcanumAscendant.Features.Utility.Ignition;
+namespace ArcanumAscendant.Features.SpellFramework.Visuals;
 
-internal sealed class NativeIgnitionVisualAdapter
+internal sealed class NativeTravelingSpellVisualAdapter
+    : ITravelingSpellVisuals
 {
-    public const string LaunchEvent =
-        "ascendant_ignite_launch";
-
-    public const string ArrivalEvent =
-        "ascendant_ignite_arrive";
-
-    public const string CancelEvent =
-
-        "ascendant_ignite_cancel";
-    public const string FailureEvent =
-    "ascendant_ignite_fail";
     private static int nextFlightId;
 
     private readonly MethodInfo notifyMethod;
+    private readonly TravelingSpellVisualEvents events;
 
-    public NativeIgnitionVisualAdapter(Type serverType)
+    public NativeTravelingSpellVisualAdapter(
+        Type serverType,
+        TravelingSpellVisualEvents events)
     {
-        notifyMethod = AccessTools.Method(
+        ArgumentNullException.ThrowIfNull(serverType);
+        ArgumentNullException.ThrowIfNull(events);
+
+        this.events = events;
+
+        notifyMethod = NativeReflection.RequireMethod(
             serverType,
             "Notify",
-            new[]
-            {
-                typeof(IServerPlayer),
-                typeof(string),
-                typeof(int),
-                typeof(int),
-                typeof(Vec3d),
-                typeof(Vec3d),
-                typeof(float),
-                typeof(bool),
-                typeof(int),
-                typeof(float)
-            })
-            ?? throw new MissingMethodException(
-                serverType.FullName,
-                "Notify");
-
-        if (notifyMethod.IsStatic ||
-            notifyMethod.ReturnType != typeof(void))
-        {
-            throw new InvalidOperationException(
-                "Unexpected native Notify method signature.");
-        }
+            typeof(void),
+            false,
+            typeof(IServerPlayer),
+            typeof(string),
+            typeof(int),
+            typeof(int),
+            typeof(Vec3d),
+            typeof(Vec3d),
+            typeof(float),
+            typeof(bool),
+            typeof(int),
+            typeof(float));
     }
 
     public int CreateFlightId()
     {
-        return Interlocked.Increment(
-            ref nextFlightId);
+        return Interlocked.Increment(ref nextFlightId);
     }
 
     public void Launch(
         object nativeServer,
         IServerPlayer player,
-        int session,
+        int sessionId,
         int slot,
         int flightId,
         Vec3d origin,
@@ -74,8 +59,8 @@ internal sealed class NativeIgnitionVisualAdapter
         Send(
             nativeServer,
             player,
-            LaunchEvent,
-            session,
+            events.Launch,
+            sessionId,
             slot,
             flightId,
             origin,
@@ -87,7 +72,7 @@ internal sealed class NativeIgnitionVisualAdapter
     public void Arrive(
         object nativeServer,
         IServerPlayer player,
-        int session,
+        int sessionId,
         int slot,
         int flightId,
         Vec3d position)
@@ -95,8 +80,8 @@ internal sealed class NativeIgnitionVisualAdapter
         Send(
             nativeServer,
             player,
-            ArrivalEvent,
-            session,
+            events.Arrival,
+            sessionId,
             slot,
             flightId,
             position,
@@ -108,7 +93,7 @@ internal sealed class NativeIgnitionVisualAdapter
     public void Cancel(
         object nativeServer,
         IServerPlayer player,
-        int session,
+        int sessionId,
         int slot,
         int flightId,
         Vec3d position)
@@ -116,8 +101,8 @@ internal sealed class NativeIgnitionVisualAdapter
         Send(
             nativeServer,
             player,
-            CancelEvent,
-            session,
+            events.Cancel,
+            sessionId,
             slot,
             flightId,
             position,
@@ -125,18 +110,19 @@ internal sealed class NativeIgnitionVisualAdapter
             0f,
             false);
     }
+
     public void Fail(
-    object nativeServer,
-    IServerPlayer player,
-    int session,
-    int slot,
-    Vec3d position)
+        object nativeServer,
+        IServerPlayer player,
+        int sessionId,
+        int slot,
+        Vec3d position)
     {
         Send(
             nativeServer,
             player,
-            FailureEvent,
-            session,
+            events.Failure,
+            sessionId,
             slot,
             0,
             position,
@@ -144,11 +130,12 @@ internal sealed class NativeIgnitionVisualAdapter
             0f,
             false);
     }
+
     private void Send(
         object nativeServer,
         IServerPlayer player,
         string kind,
-        int session,
+        int sessionId,
         int slot,
         int flightId,
         Vec3d position,
@@ -162,7 +149,7 @@ internal sealed class NativeIgnitionVisualAdapter
             {
                 player,
                 kind,
-                session,
+                sessionId,
                 slot,
                 position,
                 velocity,
