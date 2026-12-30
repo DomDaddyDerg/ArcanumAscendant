@@ -1,45 +1,32 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+
   <ItemGroup>
-    <Compile Include="..\ArcanumAscendant\Features\Construction\ConstructionConfig.cs" Link="Construction\ConstructionConfig.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressScaling.cs" Link="Construction\FortressScaling.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressGeometry.cs" Link="Construction\FortressGeometry.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressDimensions.cs" Link="Construction\FortressDimensions.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressDimensionResolver.cs" Link="Construction\FortressDimensionResolver.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\ConstructionManaCalculator.cs" Link="Construction\ConstructionManaCalculator.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressBaseDimensions.cs" Link="Construction\FortressBaseDimensions.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlan.cs" Link="Construction\FortressConstructionPlan.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionPlanner.cs" Link="Construction\FortressConstructionPlanner.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\ConstructionExecutionContext.cs" Link="Construction\ConstructionExecutionContext.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Construction\FortressConstructionApproval.cs" Link="Construction\FortressConstructionApproval.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\NumberWords.cs" Link="NumberWords.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\SpeechNormalization.cs" Link="SpeechNormalization.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\SpellVocabulary.cs" Link="SpellVocabulary.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\ConstructionParameterRecognition.cs" Link="ConstructionParameterRecognition.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\AscendantVerseRecognition.cs" Link="AscendantVerseRecognition.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Registration\SpellRecognitionRules.cs" Link="Registration\SpellRecognitionRules.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Registration\SpellMetadata.cs" Link="Registration\SpellMetadata.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Registration\SpellMetadataCatalog.cs" Link="Registration\SpellMetadataCatalog.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Utility\Ignition\IgnitionMetadata.cs" Link="Utility\Ignition\IgnitionMetadata.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Parameters\IntegerSpellParameter.cs" Link="Parameters\IntegerSpellParameter.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Parameters\IntegerParameterStatus.cs" Link="Parameters\IntegerParameterStatus.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\SpellFramework\Parameters\IntegerParameterResult.cs" Link="Parameters\IntegerParameterResult.cs" />
-    <Compile Include="..\ArcanumAscendant\Features\Spellcraft\NumericSpeech.cs" Link="NumericSpeech.cs" />
-    <Compile Include="..\ArcanumAscendant\Infrastructure\Lifecycle\PatchOwners.cs" Link="Lifecycle\PatchOwners.cs" />
-    <Compile Include="..\ArcanumAscendant\Infrastructure\Lifecycle\CleanupScope.cs" Link="Lifecycle\CleanupScope.cs" />
+    <ProjectReference Include="..\ArcanumAscendant.Core\ArcanumAscendant.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource
+      Include="..\ArcanumAscendant\assets\arcanumascendant\spells\**\*.json"
+      Link="Resources\Spells\%(RecursiveDir)%(Filename)%(Extension)"
+      LogicalName="SpellDefinitions.%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

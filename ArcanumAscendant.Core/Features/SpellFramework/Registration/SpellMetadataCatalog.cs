@@ -1,6 +1,8 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using ArcanumAscendant.Features.Utility.Ignition;
+using ArcanumAscendant.Features.Utility.Extinguish;
 
 namespace ArcanumAscendant.Features.SpellFramework.Registration;
 
@@ -10,7 +12,8 @@ internal static class SpellMetadataCatalog
         Array.AsReadOnly(
             new[]
             {
-                IgnitionMetadata.Definition
+                IgnitionMetadata.Definition,
+                ExtinguishMetadata.Definition
             });
 
     private static readonly Dictionary<string, SpellMetadata>

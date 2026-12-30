@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CakeBuild", "CakeBuild\Cake
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArcanumAscendant.Tests", "ArcanumAscendant.Tests\ArcanumAscendant.Tests.csproj", "{E289B947-47D1-4AA0-886C-E9B58A3C26A7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArcanumAscendant.Core", "ArcanumAscendant.Core\ArcanumAscendant.Core.csproj", "{B3C0FB82-E498-4719-842C-4DE33833D548}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{E289B947-47D1-4AA0-886C-E9B58A3C26A7}.Release|x64.Build.0 = Release|Any CPU
 		{E289B947-47D1-4AA0-886C-E9B58A3C26A7}.Release|x86.ActiveCfg = Release|Any CPU
 		{E289B947-47D1-4AA0-886C-E9B58A3C26A7}.Release|x86.Build.0 = Release|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Debug|x64.Build.0 = Debug|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Debug|x86.Build.0 = Debug|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Release|x64.ActiveCfg = Release|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Release|x64.Build.0 = Release|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Release|x86.ActiveCfg = Release|Any CPU
+		{B3C0FB82-E498-4719-842C-4DE33833D548}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

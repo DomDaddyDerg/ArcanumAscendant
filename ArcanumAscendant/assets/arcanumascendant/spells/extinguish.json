@@ -1,0 +1,55 @@
+﻿{
+  "id": "ascendant_extinguish",
+  "element": "water",
+  "tier": 1,
+  "tierId": "elementary",
+  "manaReserveFraction": 0.35,
+  "wordTimeoutMs": 6500,
+  "minSpeechDurationMs": 2200,
+  "maxSkipsAllowed": 3,
+  "manaCostBase": 10,
+  "manaCostExtension": 0,
+  "cooldownSeconds": 0,
+  "effect": {
+    "type": "ascendant_extinguish",
+    "maxRangeBlocks": 8
+  },
+  "chants": {
+    "en": {
+      "title": "Extinguish",
+      "text": "Restless flames, heed my call. Fall silent beneath the breath of water.",
+      "lines": [
+        "Restless flames,",
+        "heed my call.",
+        "Fall silent beneath the breath of water."
+      ],
+      "triggerPhrase": "Extinguish",
+      "openVocabulary": false,
+      "linesPerPage": 64
+    },
+    "ru": {
+      "title": "Тушение",
+      "text": "Неугомонное пламя, услышь мой зов. Утихни под дыханием воды.",
+      "lines": [
+        "Неугомонное пламя,",
+        "услышь мой зов.",
+        "Утихни под дыханием воды."
+      ],
+      "triggerPhrase": "Тушение",
+      "openVocabulary": false,
+      "linesPerPage": 64
+    },
+    "uk": {
+      "title": "Гасіння",
+      "text": "Невгамовне полум'я, почуй мій поклик. Стихни під подихом води.",
+      "lines": [
+        "Невгамовне полум'я,",
+        "почуй мій поклик.",
+        "Стихни під подихом води."
+      ],
+      "triggerPhrase": "Гасіння",
+      "openVocabulary": true,
+      "linesPerPage": 64
+    }
+  }
+}

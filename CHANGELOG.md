@@ -4,6 +4,38 @@ All notable changes to Arcanum Ascendant will be documented in this file.
 
 ## [Unreleased]
 
+### Utility Magic
+
+- Implemented Extinguish as an elementary water utility spell.
+- Added traveling water visuals, droplets, and arrival feedback.
+- Added native extinguishing interactions for supported hearths.
+- Added English, Russian, and Ukrainian spell definitions.
+- Integrated Extinguish into the shared spell registration catalog.
+- In-game qualification remains pending.
+
+### Development Infrastructure
+
+- Introduced ArcanumAscendant.Core for game-independent logic.
+- Replaced manually linked C# test sources with project references.
+- Introduced catalog-driven metadata and recognition tests.
+- Added automated validation of registered spell JSON definitions.
+- Consolidated 27 test source files into 13 functional files.
+- Organized tests into Construction, Infrastructure, Spellcraft,
+  and SpellFramework directories.
+- Organized linked spell resources under Resources/Spells.
+- Added Validate.ps1 for consolidated build and test validation.
+- Added configurable Cake release output directories.
+- Included the shared Core assembly in release packages.
+- Passed Release compilation and 643 automated test cases.
+- Passed isolated ZIP packaging qualification.
+- Verified that both existing local release archives remained unchanged.
+- Passed final post-organization Release validation:
+  643 tests passed, with no failures or skips.
+- Reviewed consolidated regression scenarios against
+  the original construction tests.
+- Packaged runtime loading and Extinguish gameplay
+  qualification remain pending.
+
 ### Architecture
 
 - Centralized native reflection resolution and signature validation.
@@ -61,7 +93,7 @@ All notable changes to Arcanum Ascendant will be documented in this file.
 
 - Completed milestone 139: reusable spell framework architecture.
 - Prepared the framework for milestone 140: Extinguish.
-- No new spell or public release is introduced by this milestone.
+- Milestone 139 introduced no new spell or public release.
 
 ## [0.2.0-pre.1] - 2026-12-29
 

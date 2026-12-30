@@ -43,18 +43,61 @@ not required by the current architecture.
             Construction/
             Spellcraft/
             SpellFramework/
-                Parameters/
                 Registration/
                 Targeting/
                 Travel/
                 Visuals/
             Utility/
                 Ignition/
+                Extinguish/
         Infrastructure/
             Lifecycle/
             Reflection/
         assets/
+
+    ArcanumAscendant.Core/
+        Features/
+            Construction/
+            Spellcraft/
+            SpellFramework/
+                Parameters/
+                Registration/
+            Utility/
+                Ignition/
+                Extinguish/
+        Infrastructure/
+            Lifecycle/
+
     ArcanumAscendant.Tests/
+        Construction/
+        Infrastructure/
+        Spellcraft/
+        SpellFramework/
+        Resources/Spells/ (linked resources)
+
+    CakeBuild/
+    Validate.ps1
+
+### Project Responsibilities
+
+ArcanumAscendant contains game-dependent runtime integrations,
+native reflection bindings, Harmony patches, spell handlers,
+targeting, traveling effects, and rendering.
+
+ArcanumAscendant.Core contains game-independent construction,
+speech processing, parameter validation, spell metadata,
+recognition rules, and reusable lifecycle components.
+
+The main mod and test project reference Core directly.
+Core does not require Vintage Story or Arcanum assemblies.
+
+ArcanumAscendant.Tests validates game-independent behavior
+through the Core project reference rather than manually
+linking individual production C# files.
+
+CakeBuild validates JSON assets, publishes the main mod,
+and creates release archives containing approved runtime
+assemblies, metadata, documentation, and assets.
 
 ### Infrastructure
 
@@ -116,6 +159,18 @@ effect identifiers, visual event names, and factory availability.
 ### Spell Definitions
 
 Custom spell definitions are embedded JSON resources.
+
+The test project automatically embeds the original spell JSON
+files through a recursive wildcard. Visual Studio displays
+these linked resources under Resources/Spells.
+
+There are no separate test copies to maintain. Adding a new
+spell definition does not require an individual project
+resource declaration.
+
+Catalog-driven tests validate registered definitions,
+identifiers, localized incantations, and metadata contracts.
+These tests do not replace native parser or runtime validation.
 
 SpellDefinitionLoader loads and validates these definitions
 using Arcanum's native spell representation.
@@ -416,7 +471,14 @@ Infrastructure only when genuinely shared.
 Define stable spell and effect identifiers, the definition
 name, and recognition rules.
 
+Place game-independent spell metadata in the corresponding
+Core feature directory.
+
 Add the canonical metadata to SpellMetadataCatalog.
+
+Update the stable catalog contract and recognition test data
+for the new spell. Reuse the existing generic test suites
+instead of creating a separate metadata test class per spell.
 
 ### Step 4: Create the Spell Definition
 
@@ -511,11 +573,40 @@ API failure. The game may not retry failed disposal calls.
 
 ## Development Workflow
 
-From the repository root:
+From the repository root, run consolidated validation:
 
-    dotnet build .\ArcanumAscendant\ArcanumAscendant.csproj
+    .\Validate.ps1
 
-    dotnet test .\ArcanumAscendant.Tests\ArcanumAscendant.Tests.csproj --no-restore
+For Release configuration:
+
+    .\Validate.ps1 -Configuration Release
+
+The validation script checks Git whitespace, builds the
+solution, runs automated tests, and verifies the main and
+Core output assemblies.
+
+### Release Packaging
+
+The standard release packaging command is:
+
+    dotnet run --project .\CakeBuild\CakeBuild.csproj -- --target=Default --configuration=Release
+
+The package includes the main mod and Core assemblies,
+required metadata, documentation, and assets.
+
+Use a separate output directory for packaging qualification:
+
+    $Output = Join-Path $env:TEMP ("Ascendant-Package-" + [guid]::NewGuid())
+    dotnet run --project .\CakeBuild\CakeBuild.csproj -- --target=Default --configuration=Release "--releaseDirectory=$Output"
+
+An isolated output directory prevents qualification builds
+from replacing existing same-version release archives.
+
+The normal packaging command can replace an existing
+archive of the same version. Do not use it for isolated
+qualification of an already published version.
+
+Archive validation does not establish successful game loading.
 
 Group related changes into functional development batches.
 
@@ -559,6 +650,46 @@ These results qualify the tested development build and
 normal single-player integration paths. They do not
 constitute a new published release.
 
+## Milestone 140 Infrastructure Qualification
+
+Development introduced a shared Core project and consolidated
+the automated testing and release packaging infrastructure.
+
+Verified results before final test folder organization:
+
+- All four solution projects compiled in Release configuration.
+- 643 automated tests passed with no failures or skips.
+- Both main and Core assemblies were present.
+- Cake JSON validation, publishing, and packaging succeeded.
+- The isolated archive contained both runtime assemblies.
+- Ignition and Extinguish JSON assets were present.
+- No unexpected DLLs were included.
+- Both existing local release archives retained their hashes.
+
+The test project was subsequently organized into four
+functional source directories containing 13 test files.
+File hashes confirmed that relocation did not change test
+source contents.
+
+The previous pre-consolidation baseline contained 644 test
+cases. The consolidated suite contains 643 test cases.
+
+Scenario-level comparison confirmed that the major original
+construction regression scenarios remain represented.
+Exact assertion-level equivalence and the individual net
+test-count difference were not conclusively established.
+
+Final post-organization Release validation succeeded:
+
+- All four solution projects compiled.
+- No compiler warnings or errors were reported.
+- All 643 automated tests passed.
+- No tests failed or were skipped.
+- Both runtime assemblies were verified.
+
+Packaged Core runtime loading and Extinguish gameplay
+qualification remain pending.
+
 ## Known Architectural Limitations
 
 - Dedicated multiplayer qualification remains pending.
@@ -576,7 +707,7 @@ constitute a new published release.
 
 ## Next Development Milestone
 
-Milestone 140 introduces Extinguish as the next elemental
+Milestone 140 implements Extinguish as the next elemental
 utility spell.
 
 It should reuse the shared framework while independently

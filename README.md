@@ -140,10 +140,10 @@ The server configuration file is generated in the game's `ModConfig` directory:
 |Setting|Default|Description|
 |---|---|---|
 |Enabled|true|Enables the construction expansion.|
-|MaxFortressRadius|24|Maximum permitted fortress radius.|
+|MaxFortressRadius|32|Maximum permitted fortress radius.|
 |MaxFortressHeight|32|Maximum permitted fortress height parameter.|
 |MaxFortressWallThickness|5|Maximum permitted wall thickness.|
-|FortressRadiusMultiplier|3.0|Automatic fortress radius scaling multiplier.|
+|FortressRadiusMultiplier|1.5|Automatic fortress radius scaling multiplier.|
 |MaxConstructionBlocks|6000|Maximum planned blocks per construction.|
 |BaseConstructionMana|30.0|Base mana cost for construction.|
 |ManaPerConstructionBlock|0.5|Additional mana cost per planned block.|
@@ -205,7 +205,16 @@ shared targeting, traveling spell execution, visual routing,
 animation management, spell metadata, numerical parameter
 handling, and lifecycle infrastructure.
 
-The next planned utility spell is Extinguish.
+Extinguish has been implemented in unreleased development.
+It introduces a traveling water effect intended to extinguish
+supported burning torches, firepits, and forges.
+
+Its automated validation and release packaging have passed.
+In-game qualification remains pending.
+
+Unreleased development also introduces a shared Core library,
+catalog-driven spell tests, organized test categories, and a
+consolidated development validation command.
 
 Future development may include:
 

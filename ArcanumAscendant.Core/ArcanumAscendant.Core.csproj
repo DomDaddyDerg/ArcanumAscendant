@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ArcanumAscendant</RootNamespace>
+    <AssemblyName>ArcanumAscendant.Core</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ArcanumAscendant" />
+    <InternalsVisibleTo Include="ArcanumAscendant.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,6 +1,8 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using ArcanumAscendant.Features.Utility.Ignition;
+using ArcanumAscendant.Features.Utility.Extinguish;
 
 namespace ArcanumAscendant.Features.SpellFramework.Registration;
 
@@ -10,12 +12,13 @@ internal static class SpellRegistrations
         CreateRegistrations();
 
     private static IReadOnlyList<SpellRegistration>
-    CreateRegistrations()
+        CreateRegistrations()
     {
         var registrations = new[]
         {
-        IgnitionRegistration.Create()
-    };
+            IgnitionRegistration.Create(),
+            ExtinguishRegistration.Create()
+        };
 
         Validate(registrations);
 
@@ -138,8 +141,9 @@ internal static class SpellRegistrations
             }
         }
     }
+
     private static void ValidateMetadataConsistency(
-    IReadOnlyList<SpellRegistration> registrations)
+        IReadOnlyList<SpellRegistration> registrations)
     {
         var metadataCatalog = SpellMetadataCatalog.All;
 

@@ -32,6 +32,7 @@ public class BuildContext : FrostingContext
     public string Version { get; }
     public string Name { get; }
     public bool SkipJsonValidation { get; }
+    public string ReleaseDirectory { get; }
 
     public BuildContext(ICakeContext context)
         : base(context)
@@ -44,6 +45,10 @@ public class BuildContext : FrostingContext
 
         var modInfo = context.DeserializeJsonFromFile<ModInfo>(
             $"../{ProjectName}/modinfo.json");
+
+        ReleaseDirectory = Path.GetFullPath(
+            context.Argument(
+                "releaseDirectory", "../Releases"));
 
         Version = modInfo.Version;
         Name = modInfo.ModID;
@@ -115,7 +120,7 @@ public sealed class PackageTask : FrostingTask<BuildContext>
     {
         string projectName = BuildContext.ProjectName;
         string projectDirectory = $"../{projectName}";
-        string releaseDirectory = "../Releases";
+        string releaseDirectory = context.ReleaseDirectory;
 
         string publishDirectory =
             $"{projectDirectory}/bin/" +
@@ -135,7 +140,9 @@ public sealed class PackageTask : FrostingTask<BuildContext>
         {
             $"{projectName}.dll",
             $"{projectName}.deps.json",
-            $"{projectName}.pdb"
+            $"{projectName}.pdb",
+            $"{projectName}.Core.dll",
+            $"{projectName}.Core.pdb"
         };
 
         // Required repository documentation.

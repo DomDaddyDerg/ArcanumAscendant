@@ -32,6 +32,11 @@
       <HintPath>$(VINTAGE_STORY)\Mods\VSSurvivalMod.dll</HintPath>
       <Private>false</Private>
     </Reference>
+
+    <Reference Include="VSEssentials">
+      <HintPath>$(VINTAGE_STORY)\Mods\VSEssentials.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
@@ -55,6 +60,14 @@
 
   <ItemGroup>
     <EmbeddedResource Include="assets\arcanumascendant\spells\**\*.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="assets\arcanumascendant\spells\extinguish.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArcanumAscendant.Core\ArcanumAscendant.Core.csproj" />
   </ItemGroup>
 
 </Project>
